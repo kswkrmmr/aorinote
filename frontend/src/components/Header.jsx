@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { getToken, clearToken } from '@/lib/auth'
+import { apiFetch } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+const headerOutlineButton = cn(
+  buttonVariants({ variant: 'outline' }),
+  'border-primary text-primary hover:bg-primary/10',
+)
+
+function Header() {
+  const loggedIn = Boolean(getToken())
+  const [nickname, setNickname] = useState('')
+
+  useEffect(() => {
+    if (!loggedIn) {
+      return
+    }
+
+    // ヘッダーは全画面に出るため、401でもログイン画面へは飛ばさず表示を諦めるだけにする
+    apiFetch('/api/me')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) {
+          setNickname(data.nickname)
+        }
+      })
+  }, [loggedIn])
+
+  async function handleLogout() {
+    try {
+      await apiFetch('/api/logout', { method: 'DELETE' })
+    } finally {
+      clearToken()
+      window.location.href = '/'
+    }
+  }
+
+  return (
+    <header className="app-header">
+      <Link to="/" className="app-header-logo">
+        あおりのて
+      </Link>
+      <nav className="app-header-nav">
+        {loggedIn ? (
+          <>
+            {nickname && (
+              <Link to="/profile" className="app-header-account">
+                {nickname}さん
+              </Link>
+            )}
+            <Link to="/rooms" className={headerOutlineButton}>
+              ルーム一覧
+            </Link>
+            <Button onClick={handleLogout}>ログアウト</Button>
+          </>
+        ) : (
+          <>
+            <Link to="/signup" className={buttonVariants()}>
+              新規登録
+            </Link>
+            <Link to="/login" className={headerOutlineButton}>
+              ログイン
+            </Link>
+          </>
+        )}
+      </nav>
+    </header>
+  )
+}
+
+export default Header

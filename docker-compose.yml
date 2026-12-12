@@ -1,0 +1,57 @@
+services:
+  db:
+    image: postgres:16
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    command: ["./bin/rails", "server", "-b", "0.0.0.0"]
+    volumes:
+      - ./backend:/rails
+      # Gemfile を変えたときに bundle install した結果を、コンテナを作り直しても残す
+      - bundle_data:/usr/local/bundle
+    ports:
+      - "3000:3000"
+    # OPENAI_API_KEY を書く。CI やテストだけ動かすときはファイルがなくてもよい
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      DATABASE_HOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      RAILS_ENV: development
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "dev"]
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:3000
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
+  bundle_data:
+  frontend_node_modules:

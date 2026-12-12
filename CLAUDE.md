@@ -1,25 +1,37 @@
-# <アプリ名>
+# あおりのて（aorinote）
 
-<!-- TODO: アプリの説明を1〜2行で書く -->
+2人用のチャットアプリ。送る言葉を AI がちょっとイラッとする「煽り口調」に変えて相手に届ける。
+とげのある言葉を優しく言い換える姉妹アプリ「あいのて」（`../ainote`）の逆をいくオマージュ。仲の良い2人がネタとして笑い合うためのもの。
 
 ループエンジニアリング（AI エージェントの自律ループ）で開発している。
 
 ## 技術構成
 
-<!-- TODO: 使う技術と、テストの置き場所を書く。レビュー役もここを読んで判定する。例：
-- Next.js 15（App Router）+ TypeScript + Tailwind CSS v4
-- テスト: Vitest（ユニット: `src/**/*.test.ts(x)`）、Playwright（E2E: `e2e/*.spec.ts`）
--->
+- `frontend/`：React 19 + Vite + JavaScript（TypeScript ではない）+ Tailwind CSS v4 + shadcn/ui。lint は oxlint、整形は Prettier
+- `backend/`：Rails 8.1（API モード）+ PostgreSQL。認証は JWT（`Authorization: Bearer`）、リアルタイム表示は Action Cable（`MessagesChannel`）
+- AI：OpenAI API（gpt-4o-mini）。呼び出しは `backend/app/services/openai_client.rb` に集める
+- 開発環境：Docker Compose（`db` / `backend` / `frontend`）。手元の Ruby は使わず、Rails のコマンドは `docker compose run --rm backend ...` で動かす
+- テストの置き場所（レビュー役もここを見て判定する）
+  - フロントエンド：Vitest + Testing Library。`frontend/src/**/*.test.{js,jsx}`（テスト対象の隣に置く）。API は `fetch` をモックする
+  - バックエンド：RSpec。`backend/spec/{models,requests,services,channels}/`。OpenAI は `allow(...).to receive` か WebMock でモックする
+- 主なデータ：`users` / `rooms`（2人で1組）/ `room_members`（`partner_display_name`＝自分から見た相手の呼び名）/ `invitations` / `messages`（`original_body` 原文・`translated_body` 煽り変換後）
+
+### 煽り変換の安全ライン（仕様）
+
+- ネタとして笑える煽りに限る。容姿・属性・家族などへのからかい、脅し・暴力・性的表現・差別語・本気の罵倒は出さない
+- この方針はプロンプト（`backend/app/services/message_translator.rb`）に書き、spec で文言を確かめている。プロンプトを変えるときもこのルールは外さない
 
 ## コマンド
 
-| コマンド                                                             | 内容                                                                                          |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `npm run verify`                                                     | lint → 型チェック → テスト。**唯一の合否判定**（`loop.config.json` の `verify` で変えられる） |
-| `node scripts/loop-guard/cli.mjs <cmd>`                              | ループの見張り役（回数・時間の判定）                                                          |
-| `node --test scripts/loop-guard/*.test.mjs .claude/hooks/*.test.mjs` | 見張り役とフック自体のテスト                                                                  |
-
-<!-- TODO: 開発サーバーの起動など、よく使うコマンドを足す -->
+| コマンド                                                                               | 内容                                                                                                                                  |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `bash scripts/verify.sh`                                                               | フロント（oxlint・Prettier・Vitest・build）→ バック（rubocop・brakeman・RSpec）。**唯一の合否判定**（`loop.config.json` の `verify`） |
+| `node scripts/loop-guard/cli.mjs <cmd>`                                                | ループの見張り役（回数・時間の判定）                                                                                                  |
+| `node --test scripts/loop-guard/*.test.mjs .claude/hooks/*.test.mjs`                   | 見張り役とフック自体のテスト                                                                                                          |
+| `docker compose up -d`                                                                 | 開発サーバー起動（画面 http://localhost:5173 、API http://localhost:3000 ）                                                           |
+| `docker compose run --rm backend bin/rails g migration ...`                            | Rails のコマンドはコンテナで動かす                                                                                                    |
+| `docker compose run --rm -e RAILS_ENV=test backend bundle exec rspec spec/xxx_spec.rb` | バックエンドのテストを一部だけ動かす                                                                                                  |
+| `cd frontend && npm test`                                                              | フロントエンドのテスト（ホストの Node で動く）                                                                                        |
 
 ## 開発ループ
 
@@ -84,7 +96,8 @@
 - コメント・テスト名・UI の文言は日本語
 - ブランチ名は `issue-<番号>-<英語の短い説明>`（`main` という単語を含めない）
 
-<!-- TODO: アプリに合わせて足す。例：
-- ロジックは純粋関数として `src/lib/` に置き、API 呼び出しや UI と分ける
-- スマホ前提: タップ領域 44px 以上、高さは `100dvh`、片手で届く画面下部に操作を置く
--->
+- API は `backend/app/controllers/api/` に置き、JSON を返す。エラーは `{ errors: [...] }` の形で返す
+- ビジネスロジックや AI 呼び出しはサービスクラス（`backend/app/services/`）に分ける。AI の失敗は `AiErrorHandling` で 502/503 にする
+- DB の変更はマイグレーションで行い、`backend/db/schema.rb` もコミットする
+- フロントの API 呼び出しは `frontend/src/lib/api.js` の `useApi` / `apiFetch` を使う。純粋なロジックは `frontend/src/lib/` に置く
+- 相手に関わる変化（新しいメッセージなど）をリアルタイムで見せるときは、Action Cable で配信する
