@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  # ループの仕組み（見張り役・フック）自体のテスト。追加インストールは要らない
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/loop-guard/*.test.mjs .claude/hooks/*.test.mjs
+
+  # アプリの合否判定。ローカルの `loop-guard verify` と同じコマンドを CI でも動かす。
+  # TODO: アプリの技術構成に合わせて書き換える（言語のセットアップ、依存のインストールなど）。
+  # 例: Next.js + Playwright なら container に mcr.microsoft.com/playwright:<版>-noble を使うと
+  #     ブラウザのインストールが要らず、CI が止まりにくい（oretsui で判明）
+  verify:
+    # テンプレート自体（loop-kit）にはアプリがないので動かさない。テンプレートから作ったリポジトリでは動く
+    if: ${{ !github.event.repository.is_template }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 合否判定のコマンドを読む
+        id: config
+        run: echo "verify=$(node -p 'require("./loop.config.json").verify')" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+        if: hashFiles('package-lock.json') != ''
+        timeout-minutes: 5
+      - run: ${{ steps.config.outputs.verify }}
+        timeout-minutes: 12
