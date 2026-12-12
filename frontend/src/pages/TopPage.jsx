@@ -38,6 +38,9 @@ function TopPage() {
         <p className="description">
           あおりのては、あなたの言葉をAIがちょっとイラッとする煽り口調に変えて、仲の良い相手に届けるチャットアプリです。
         </p>
+        <p className="form-hint">
+          仲の良い相手と、ネタとして楽しんでください。本気のケンカには使わないでね。
+        </p>
 
         {checkingSession ? null : currentUser ? (
           <div className="session-status">
