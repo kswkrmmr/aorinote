@@ -12,7 +12,7 @@ function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const redirect = searchParams.get('redirect')
-  const [email, setEmail] = useState('')
+  const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState([])
   const [submitting, setSubmitting] = useState(false)
@@ -27,7 +27,7 @@ function LoginPage() {
       const response = await apiFetch('/api/login', {
         method: 'POST',
         auth: false,
-        body: { email, password },
+        body: { login_id: loginId, password },
       })
       const data = await response.json()
 
@@ -51,12 +51,13 @@ function LoginPage() {
         <h1>ログイン</h1>
         <form onSubmit={handleSubmit} className="signup-form">
           <div className="form-field">
-            <Label htmlFor="email">メールアドレス</Label>
+            <Label htmlFor="loginId">ログインID</Label>
             <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              id="loginId"
+              type="text"
+              value={loginId}
+              onChange={(event) => setLoginId(event.target.value)}
+              autoComplete="username"
               required
             />
           </div>

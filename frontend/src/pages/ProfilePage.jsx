@@ -11,8 +11,8 @@ function ProfilePage() {
   const navigate = useNavigate()
   const api = useApi()
   const [nickname, setNickname] = useState('')
-  const [email, setEmail] = useState('')
-  const [initialEmail, setInitialEmail] = useState('')
+  const [loginId, setLoginId] = useState('')
+  const [initialLoginId, setInitialLoginId] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [newPasswordConfirmation, setNewPasswordConfirmation] = useState('')
   const [currentPassword, setCurrentPassword] = useState('')
@@ -34,8 +34,8 @@ function ProfilePage() {
       .then((data) => {
         if (data) {
           setNickname(data.nickname)
-          setEmail(data.email)
-          setInitialEmail(data.email)
+          setLoginId(data.login_id)
+          setInitialLoginId(data.login_id)
         }
       })
   }, [api, navigate])
@@ -78,11 +78,11 @@ function ProfilePage() {
     setErrors([])
     setSaved(false)
 
-    const emailChanged = email !== initialEmail
+    const loginIdChanged = loginId !== initialLoginId
     const passwordChanging = newPassword.length > 0
 
-    if ((emailChanged || passwordChanging) && !currentPassword) {
-      setErrors(['メールアドレス・パスワードを変更する場合は現在のパスワードを入力してください'])
+    if ((loginIdChanged || passwordChanging) && !currentPassword) {
+      setErrors(['ログインID・パスワードを変更する場合は現在のパスワードを入力してください'])
       return
     }
 
@@ -90,14 +90,14 @@ function ProfilePage() {
 
     const formData = new FormData()
     formData.append('nickname', nickname)
-    if (emailChanged) {
-      formData.append('email', email)
+    if (loginIdChanged) {
+      formData.append('login_id', loginId)
     }
     if (passwordChanging) {
       formData.append('password', newPassword)
       formData.append('password_confirmation', newPasswordConfirmation)
     }
-    if (emailChanged || passwordChanging) {
+    if (loginIdChanged || passwordChanging) {
       formData.append('current_password', currentPassword)
     }
 
@@ -113,8 +113,8 @@ function ProfilePage() {
       }
 
       setNickname(data.nickname)
-      setEmail(data.email)
-      setInitialEmail(data.email)
+      setLoginId(data.login_id)
+      setInitialLoginId(data.login_id)
       setNewPassword('')
       setNewPasswordConfirmation('')
       setCurrentPassword('')
@@ -143,14 +143,16 @@ function ProfilePage() {
             />
           </div>
           <div className="form-field">
-            <Label htmlFor="email">メールアドレス</Label>
+            <Label htmlFor="loginId">ログインID</Label>
             <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              id="loginId"
+              type="text"
+              value={loginId}
+              onChange={(event) => setLoginId(event.target.value)}
+              autoComplete="username"
               required
             />
+            <p className="form-hint">半角英数字と _ で3〜20文字。相手には表示されません</p>
           </div>
           <div className="form-field">
             <Label htmlFor="newPassword">新しいパスワード</Label>
@@ -184,7 +186,7 @@ function ProfilePage() {
               onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
             />
-            <p className="form-hint">メールアドレス・パスワードを変更する場合のみ必要です</p>
+            <p className="form-hint">ログインID・パスワードを変更する場合のみ必要です</p>
           </div>
           {errors.length > 0 && (
             <ul className="form-errors">

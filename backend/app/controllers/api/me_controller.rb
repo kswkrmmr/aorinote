@@ -2,7 +2,7 @@ module Api
   class MeController < ApplicationController
     before_action :authenticate_user!
 
-    OPTIONAL_BLANK_KEYS = %i[email password password_confirmation].freeze
+    OPTIONAL_BLANK_KEYS = %i[login_id password password_confirmation].freeze
 
     def show
       render json: me_json(current_user)
@@ -30,19 +30,19 @@ module Api
     private
 
     def changing_sensitive_fields?
-      params[:email].present? || params[:password].present?
+      params[:login_id].present? || params[:password].present?
     end
 
     def me_json(user)
       {
         id: user.id,
         nickname: user.nickname,
-        email: user.email
+        login_id: user.login_id
       }
     end
 
     def me_params
-      params.permit(:nickname, :email, :password, :password_confirmation).to_h.reject do |key, value|
+      params.permit(:nickname, :login_id, :password, :password_confirmation).to_h.reject do |key, value|
         OPTIONAL_BLANK_KEYS.include?(key.to_sym) && value.blank?
       end
     end

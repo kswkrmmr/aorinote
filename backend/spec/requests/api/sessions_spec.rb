@@ -1,40 +1,47 @@
 require "rails_helper"
 
 RSpec.describe "Api::Sessions", type: :request do
-  let!(:user) { create(:user, email: "user@example.com", password: "password123") }
+  let!(:user) { create(:user, login_id: "taro_01", password: "password123") }
 
   describe "POST /api/login" do
-    it "returns a token with valid credentials" do
-      post "/api/login", params: { email: "user@example.com", password: "password123" }
+    it "正しいログインIDとパスワードでトークンを返す" do
+      post "/api/login", params: { login_id: "taro_01", password: "password123" }
 
       expect(response).to have_http_status(:ok)
       body = JSON.parse(response.body)
       expect(body["token"]).to be_present
-            expect(body["user"]).to eq({ "id" => user.id, "nickname" => user.nickname, "email" => user.email })
+      expect(body["user"]).to eq({ "id" => user.id, "nickname" => user.nickname, "login_id" => "taro_01" })
     end
 
-    it "finds the account even when the email has different case and spaces" do
-      post "/api/login", params: { email: "  USER@Example.com ", password: "password123" }
+    it "ログインIDの大文字小文字や前後の空白が違ってもログインできる" do
+      post "/api/login", params: { login_id: "  TARO_01 ", password: "password123" }
 
       expect(response).to have_http_status(:ok)
     end
 
-    it "returns unauthorized with an incorrect password" do
-      post "/api/login", params: { email: "user@example.com", password: "wrongpassword" }
+    it "email を送ってもログインには使わない" do
+      post "/api/login", params: { email: "taro_01", password: "password123" }
 
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "returns unauthorized for a withdrawn account" do
+    it "パスワードが違えば unauthorized を返す" do
+      post "/api/login", params: { login_id: "taro_01", password: "wrongpassword" }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(JSON.parse(response.body)["errors"]).to eq([ "ログインIDまたはパスワードが正しくありません" ])
+    end
+
+    it "退会したアカウントではログインできない" do
       user.withdraw!
 
-      post "/api/login", params: { email: "user@example.com", password: "password123" }
+      post "/api/login", params: { login_id: "taro_01", password: "password123" }
 
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "returns unauthorized with a non-existent email" do
-      post "/api/login", params: { email: "nobody@example.com", password: "password123" }
+    it "存在しないログインIDでは unauthorized を返す" do
+      post "/api/login", params: { login_id: "nobody", password: "password123" }
 
       expect(response).to have_http_status(:unauthorized)
     end

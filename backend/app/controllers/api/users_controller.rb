@@ -5,7 +5,7 @@ module Api
 
       if user.save
         token = JsonWebToken.encode(user_id: user.id)
-        render json: { token: token, user: { id: user.id, nickname: user.nickname, email: user.email } },
+        render json: { token: token, user: { id: user.id, nickname: user.nickname, login_id: user.login_id } },
                status: :created
       else
         render json: { errors: user.errors.full_messages }, status: :unprocessable_entity
@@ -15,7 +15,7 @@ module Api
     private
 
     def user_params
-      params.require(:user).permit(:nickname, :email, :password, :password_confirmation)
+      params.require(:user).permit(:nickname, :login_id, :password, :password_confirmation)
     end
   end
 end
