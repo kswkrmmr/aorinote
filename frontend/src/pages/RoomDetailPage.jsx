@@ -11,6 +11,7 @@ import { getToken } from '@/lib/auth'
 import { useApi, readJson } from '@/lib/api'
 import { buildInvitationMessage } from '@/lib/invitation'
 import { copyText } from '@/lib/clipboard'
+import { DEFAULT_ROAST_CHARACTER, ROAST_CHARACTERS } from '@/lib/roastCharacters'
 import aiCharacter from '@/assets/ai-character.png'
 
 // ルーム＝相手との1つのチャット。呼び名の変更・招待・メッセージのやり取りをこの画面で行う
@@ -35,6 +36,7 @@ function RoomDetailPage() {
   const [invitationErrors, setInvitationErrors] = useState([])
 
   const [originalBody, setOriginalBody] = useState('')
+  const [character, setCharacter] = useState(DEFAULT_ROAST_CHARACTER)
   const [translatedBody, setTranslatedBody] = useState(null)
   const [errors, setErrors] = useState([])
   const [translating, setTranslating] = useState(false)
@@ -185,7 +187,7 @@ function RoomDetailPage() {
     try {
       const response = await api(`/api/rooms/${id}/messages/preview`, {
         method: 'POST',
-        body: { message: { original_body: originalBody } },
+        body: { message: { original_body: originalBody, character } },
       })
       if (!response) return
 
@@ -374,6 +376,21 @@ function RoomDetailPage() {
                 onChange={(event) => setOriginalBody(event.target.value)}
                 required
               />
+            </div>
+            <div className="form-field">
+              <Label htmlFor="roastCharacter">煽りキャラ</Label>
+              <select
+                id="roastCharacter"
+                value={character}
+                onChange={(event) => setCharacter(event.target.value)}
+                className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+              >
+                {ROAST_CHARACTERS.map(({ key, name }) => (
+                  <option key={key} value={key}>
+                    {name}
+                  </option>
+                ))}
+              </select>
             </div>
             {errors.length > 0 && (
               <ul className="form-errors">
