@@ -309,6 +309,24 @@
   cursor: default;
 }
 
+/* イライラボタンと、自分・相手の回数 */
+.irritation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.irritation button {
+  margin-top: 4px;
+  min-width: 120px;
+}
+
 .invitation-url {
   display: flex;
   flex-direction: column;

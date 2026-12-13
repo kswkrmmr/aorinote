@@ -9,7 +9,12 @@ module Api
     end
 
     def show
-      render json: room_json(@room_member)
+      partner_member = @room_member.room.room_members.where.not(user_id: current_user.id).first
+
+      render json: room_json(@room_member).merge(
+        my_irritation_count: @room_member.irritation_count,
+        partner_irritation_count: partner_member&.irritation_count || 0
+      )
     end
 
     # 呼び名は「自分から見た相手の呼び方」なので、変更できるのは自分のものだけ

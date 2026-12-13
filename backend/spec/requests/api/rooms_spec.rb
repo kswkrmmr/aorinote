@@ -70,8 +70,25 @@ RSpec.describe "Api::Rooms", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body)).to eq(
-        { "id" => room_member.room_id, "partner_display_name" => "父", "awaiting_partner" => true }
+        {
+          "id" => room_member.room_id,
+          "partner_display_name" => "父",
+          "awaiting_partner" => true,
+          "my_irritation_count" => 0,
+          "partner_irritation_count" => 0
+        }
       )
+    end
+
+    it "自分と相手のイライラの回数が入る" do
+      room_member = create(:room_member, user: user, partner_display_name: "妻", irritation_count: 3)
+      create(:room_member, room: room_member.room, partner_display_name: "夫", irritation_count: 7)
+
+      get "/api/rooms/#{room_member.room_id}", headers: headers
+
+      body = JSON.parse(response.body)
+      expect(body["my_irritation_count"]).to eq(3)
+      expect(body["partner_irritation_count"]).to eq(7)
     end
 
     it "returns not_found for a room the current user is not a member of" do

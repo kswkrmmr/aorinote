@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     delete "me", to: "me#destroy"
     resources :rooms, only: [ :index, :show, :create, :update, :destroy ] do
       resources :invitations, only: [ :create ]
+      resources :irritations, only: [ :create ]
       resources :messages, only: [ :index, :create ] do
         post :preview, on: :collection
       end

@@ -1,13 +1,19 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import RoomDetailPage from './RoomDetailPage'
 
-// Action Cable は実際には接続しない
+// Action Cable は実際には接続しない。受信のコールバックだけ取っておき、テストから配信を再現する
+const cable = vi.hoisted(() => ({ received: null }))
 vi.mock('@/lib/cable', () => ({
   createCableConsumer: () => ({
-    subscriptions: { create: () => ({ unsubscribe: () => {} }) },
+    subscriptions: {
+      create: (_params, callbacks) => {
+        cable.received = callbacks.received
+        return { unsubscribe: () => {} }
+      },
+    },
     disconnect: () => {},
   }),
 }))
@@ -162,6 +168,88 @@ describe('RoomDetailPage', () => {
     await user.click(screen.getByRole('button', { name: '送信する' }))
     expect(await screen.findByText('あらあら、洗い物もまだですの？')).toBeInTheDocument()
     expect(await screen.findByLabelText('煽りキャラ')).toHaveDisplayValue('お嬢様')
+  })
+
+  it('イライラボタンを押すと自分の回数の表示が増える', async () => {
+    const user = userEvent.setup()
+    let count = 2
+    mockApi({
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
+      'GET /api/rooms/1': () =>
+        jsonResponse({
+          id: 1,
+          partner_display_name: 'あいて',
+          awaiting_partner: false,
+          my_irritation_count: 2,
+          partner_irritation_count: 5,
+        }),
+      'GET /api/rooms/1/messages': () => jsonResponse([]),
+      'POST /api/rooms/1/irritations': () => {
+        count += 1
+        return jsonResponse({ user_id: 1, count })
+      },
+    })
+
+    renderRoom()
+
+    expect(await screen.findByText('あなたのイライラ：2回')).toBeInTheDocument()
+    expect(screen.getByText('あいてのイライラ：5回')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'イライラ' }))
+    expect(await screen.findByText('あなたのイライラ：3回')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'イライラ' }))
+    expect(await screen.findByText('あなたのイライラ：4回')).toBeInTheDocument()
+    expect(screen.getByText('あいてのイライラ：5回')).toBeInTheDocument()
+  })
+
+  it('配信で type: irritation を受け取ると相手の回数の表示が変わり、メッセージ一覧には増えない', async () => {
+    mockApi({
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
+      'GET /api/rooms/1': () =>
+        jsonResponse({
+          id: 1,
+          partner_display_name: 'あいて',
+          awaiting_partner: false,
+          my_irritation_count: 0,
+          partner_irritation_count: 0,
+        }),
+      'GET /api/rooms/1/messages': () =>
+        jsonResponse([{ id: 10, user_id: 2, original_body: '原文', translated_body: '煽りの文' }]),
+    })
+
+    renderRoom()
+
+    expect(await screen.findByText('あいてのイライラ：0回')).toBeInTheDocument()
+    expect(await screen.findByText('煽りの文')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+
+    act(() => {
+      cable.received({ type: 'irritation', user_id: 2, count: 8 })
+    })
+
+    expect(await screen.findByText('あいてのイライラ：8回')).toBeInTheDocument()
+    expect(screen.getByText('あなたのイライラ：0回')).toBeInTheDocument()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('配信で type のないデータを受け取るとメッセージとして表示する', async () => {
+    mockApi({
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
+      'GET /api/rooms/1': () =>
+        jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
+      'GET /api/rooms/1/messages': () => jsonResponse([]),
+    })
+
+    renderRoom()
+
+    expect(await screen.findByText('まだメッセージはありません。')).toBeInTheDocument()
+
+    act(() => {
+      cable.received({ id: 30, user_id: 2, original_body: '原文', translated_body: '届いた煽り' })
+    })
+
+    expect(await screen.findByText('届いた煽り')).toBeInTheDocument()
   })
 
   it('AI変換に失敗したらエラーを表示する', async () => {
