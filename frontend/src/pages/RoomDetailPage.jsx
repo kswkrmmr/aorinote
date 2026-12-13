@@ -41,6 +41,10 @@ function RoomDetailPage() {
   const [errors, setErrors] = useState([])
   const [translating, setTranslating] = useState(false)
   const [sending, setSending] = useState(false)
+  const [myIrritationCount, setMyIrritationCount] = useState(0)
+  const [partnerIrritationCount, setPartnerIrritationCount] = useState(0)
+  const [irritationErrors, setIrritationErrors] = useState([])
+  const currentUserIdRef = useRef(null)
   const messageListBottomRef = useRef(null)
 
   useEffect(() => {
@@ -59,6 +63,7 @@ function RoomDetailPage() {
       .then((data) => {
         if (data) {
           setCurrentUserId(data.id)
+          currentUserIdRef.current = data.id
         }
       })
 
@@ -75,6 +80,8 @@ function RoomDetailPage() {
       .then((data) => {
         if (data) {
           setRoom(data)
+          setMyIrritationCount(data.my_irritation_count ?? 0)
+          setPartnerIrritationCount(data.partner_irritation_count ?? 0)
         }
       })
 
@@ -96,7 +103,7 @@ function RoomDetailPage() {
     const consumer = createCableConsumer(token)
     const subscription = consumer.subscriptions.create(
       { channel: 'MessagesChannel', room_id: id },
-      { received: (data) => appendMessage(data) },
+      { received: (data) => handleReceived(data) },
     )
 
     return () => {
@@ -104,6 +111,42 @@ function RoomDetailPage() {
       consumer.disconnect()
     }
   }, [id])
+
+  // 配信は type で振り分ける。type のないものは（以前からの）メッセージとして扱う
+  function handleReceived(data) {
+    if (data.type === 'irritation') {
+      applyIrritationCount(data)
+      return
+    }
+    appendMessage(data)
+  }
+
+  // 回数は増えるだけなので、届く順番が前後しても大きい方を採る
+  function applyIrritationCount({ user_id: userId, count }) {
+    const setCount =
+      userId === currentUserIdRef.current ? setMyIrritationCount : setPartnerIrritationCount
+    setCount((prevCount) => Math.max(prevCount, count))
+  }
+
+  async function handleIrritate() {
+    setIrritationErrors([])
+
+    try {
+      const response = await api(`/api/rooms/${id}/irritations`, { method: 'POST' })
+      if (!response) return
+
+      const data = await readJson(response)
+
+      if (!response.ok) {
+        setIrritationErrors(data?.errors || ['イライラを記録できませんでした'])
+        return
+      }
+
+      setMyIrritationCount((prevCount) => Math.max(prevCount, data.count))
+    } catch {
+      setIrritationErrors(['通信エラーが発生しました'])
+    }
+  }
 
   function appendMessage(newMessage) {
     setMessages((prevMessages) => {
@@ -328,6 +371,25 @@ function RoomDetailPage() {
               </div>
             )}
           </>
+        )}
+
+        {room && (
+          <section className="irritation" aria-label="イライラ">
+            <p>あなたのイライラ：{myIrritationCount}回</p>
+            <p>
+              {room.partner_display_name}のイライラ：{partnerIrritationCount}回
+            </p>
+            <Button type="button" variant="destructive" onClick={handleIrritate}>
+              イライラ
+            </Button>
+            {irritationErrors.length > 0 && (
+              <ul className="form-errors">
+                {irritationErrors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
 
         {messages && messages.length === 0 && <EmptyState>まだメッセージはありません。</EmptyState>}
