@@ -2,7 +2,7 @@ require "rails_helper"
 
 RSpec.describe User, type: :model do
   describe "validations" do
-    it "is valid with a valid email and password" do
+    it "is valid with a valid login_id and password" do
       user = build(:user)
       expect(user).to be_valid
     end
@@ -13,39 +13,54 @@ RSpec.describe User, type: :model do
       expect(user.errors[:nickname]).to include("を入力してください")
     end
 
-    it "is valid after withdrawal, when it has neither email nor password" do
+    it "is valid after withdrawal, when it has neither login_id nor password" do
       user = create(:user)
       user.withdraw!
 
       expect(user).to be_valid
     end
 
-    it "is invalid without an email" do
-      user = build(:user, email: nil)
+    it "ログインIDがなければ無効" do
+      user = build(:user, login_id: nil)
+
       expect(user).not_to be_valid
-      expect(user.errors[:email]).to include("を入力してください")
+      expect(user.errors.full_messages).to include("ログインIDを入力してください")
     end
 
-    it "is invalid with a duplicate email" do
-      create(:user, email: "duplicate@example.com")
-      user = build(:user, email: "duplicate@example.com")
-
-      expect(user).not_to be_valid
-      expect(user.errors[:email]).to include("はすでに存在します")
+    it "ログインIDが3文字未満なら無効" do
+      expect(build(:user, login_id: "ab")).not_to be_valid
     end
 
-    it "is invalid with a duplicate email regardless of case" do
-      create(:user, email: "duplicate@example.com")
-      user = build(:user, email: "DUPLICATE@example.com")
-
-      expect(user).not_to be_valid
+    it "ログインIDが3文字・20文字なら有効" do
+      expect(build(:user, login_id: "abc")).to be_valid
+      expect(build(:user, login_id: "a" * 20)).to be_valid
     end
 
-    it "is invalid with a malformed email" do
-      user = build(:user, email: "not-an-email")
+    it "ログインIDが20文字を超えると無効" do
+      expect(build(:user, login_id: "a" * 21)).not_to be_valid
+    end
+
+    it "ログインIDに半角英数字と _ 以外を使うと無効" do
+      [ "taro-01", "taro.01", "taro 01", "たろう01", "taro@x" ].each do |login_id|
+        user = build(:user, login_id: login_id)
+
+        expect(user).not_to be_valid, "#{login_id} は無効のはず"
+        expect(user.errors[:login_id]).to include("は半角英数字と _ で3〜20文字にしてください")
+      end
+    end
+
+    it "同じログインIDは使えない" do
+      create(:user, login_id: "taro_01")
+      user = build(:user, login_id: "taro_01")
 
       expect(user).not_to be_valid
-      expect(user.errors[:email]).to include("は不正な値です")
+      expect(user.errors[:login_id]).to include("はすでに存在します")
+    end
+
+    it "大文字小文字が違うだけのログインIDも重複とみなす" do
+      create(:user, login_id: "taro_01")
+
+      expect(build(:user, login_id: "TARO_01")).not_to be_valid
     end
 
     it "is invalid with a password shorter than 8 characters" do
@@ -58,17 +73,17 @@ RSpec.describe User, type: :model do
     it "is valid without a password when the password is not being changed" do
       user = create(:user)
       reloaded_user = User.find(user.id)
-      reloaded_user.email = Faker::Internet.unique.email
+      reloaded_user.login_id = "changed_id"
 
       expect(reloaded_user).to be_valid
     end
   end
 
-  describe "email normalization" do
-    it "strips whitespace and downcases the email before saving" do
-      user = create(:user, email: "  Test@Example.com  ")
+  describe "ログインIDの正規化" do
+    it "前後の空白を除き、小文字にそろえて保存する" do
+      user = create(:user, login_id: "  Taro_01  ")
 
-      expect(user.email).to eq("test@example.com")
+      expect(user.login_id).to eq("taro_01")
     end
   end
 
@@ -103,13 +118,13 @@ RSpec.describe User, type: :model do
       expect(room.room_members.count).to eq(2)
     end
 
-    it "frees the email so the person can register again" do
-      user.update!(email: "again@example.com")
+    it "ログインIDを空にし、同じIDで登録し直せるようにする" do
+      user.update!(login_id: "again_id")
 
       user.withdraw!
 
-      expect(user.reload.email).to be_nil
-      expect(build(:user, email: "again@example.com")).to be_valid
+      expect(user.reload.login_id).to be_nil
+      expect(build(:user, login_id: "again_id")).to be_valid
     end
 
     it "removes the password and renames the account" do

@@ -15,7 +15,7 @@ ja:
     attributes:
       user:
         nickname: "ニックネーム"
-        email: "メールアドレス"
+        login_id: "ログインID"
         password: "パスワード"
         password_confirmation: "パスワード（確認）"
       room:

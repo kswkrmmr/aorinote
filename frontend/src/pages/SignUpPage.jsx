@@ -13,7 +13,7 @@ function SignUpPage() {
   const [searchParams] = useSearchParams()
   const redirect = searchParams.get('redirect')
   const [nickname, setNickname] = useState('')
-  const [email, setEmail] = useState('')
+  const [loginId, setLoginId] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirmation, setPasswordConfirmation] = useState('')
   const [errors, setErrors] = useState([])
@@ -28,7 +28,14 @@ function SignUpPage() {
       const response = await apiFetch('/api/users', {
         method: 'POST',
         auth: false,
-        body: { user: { nickname, email, password, password_confirmation: passwordConfirmation } },
+        body: {
+          user: {
+            nickname,
+            login_id: loginId,
+            password,
+            password_confirmation: passwordConfirmation,
+          },
+        },
       })
       const data = await response.json()
 
@@ -62,14 +69,16 @@ function SignUpPage() {
             />
           </div>
           <div className="form-field">
-            <Label htmlFor="email">メールアドレス</Label>
+            <Label htmlFor="loginId">ログインID</Label>
             <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              id="loginId"
+              type="text"
+              value={loginId}
+              onChange={(event) => setLoginId(event.target.value)}
+              autoComplete="username"
               required
             />
+            <p className="form-hint">半角英数字と _ で3〜20文字。相手には表示されません</p>
           </div>
           <div className="form-field">
             <Label htmlFor="password">パスワード</Label>

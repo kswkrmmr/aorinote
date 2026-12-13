@@ -47,7 +47,7 @@ describe('RoomDetailPage', () => {
 
   it('自分と相手のメッセージを表示する', async () => {
     mockApi({
-      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', email: 'a@example.com' }),
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
       'GET /api/rooms/1': () =>
         jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
       'GET /api/rooms/1/messages': () =>
@@ -67,7 +67,7 @@ describe('RoomDetailPage', () => {
   it('煽り変換の結果を編集してから送信できる', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi({
-      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', email: 'a@example.com' }),
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
       'GET /api/rooms/1': () =>
         jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
       'GET /api/rooms/1/messages': () => jsonResponse([]),
@@ -102,7 +102,7 @@ describe('RoomDetailPage', () => {
   it('AI変換に失敗したらエラーを表示する', async () => {
     const user = userEvent.setup()
     mockApi({
-      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', email: 'a@example.com' }),
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
       'GET /api/rooms/1': () =>
         jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
       'GET /api/rooms/1/messages': () => jsonResponse([]),

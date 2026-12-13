@@ -2,16 +2,16 @@ require "rails_helper"
 
 RSpec.describe "Api::Me", type: :request do
   describe "GET /api/me" do
-    it "returns the current user with a valid token" do
-      user = create(:user)
+    it "ログインIDを含み、メールアドレスを含まないユーザー情報を返す" do
+      user = create(:user, login_id: "taro_01")
       token = JsonWebToken.encode(user_id: user.id)
 
       get "/api/me", headers: { "Authorization" => "Bearer #{token}" }
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)).to eq(
-        { "id" => user.id, "nickname" => user.nickname, "email" => user.email }
-      )
+      body = JSON.parse(response.body)
+      expect(body).to eq({ "id" => user.id, "nickname" => user.nickname, "login_id" => "taro_01" })
+      expect(body).not_to have_key("email")
     end
 
     it "returns unauthorized without a token" do
@@ -64,39 +64,39 @@ RSpec.describe "Api::Me", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "updates the email with the correct current_password" do
+    it "現在のパスワードが正しければログインIDを変えられる" do
       user = create(:user, password: "password123")
       token = JsonWebToken.encode(user_id: user.id)
 
       patch "/api/me",
-        params: { email: "new@example.com", current_password: "password123" },
+        params: { login_id: "New_Id", current_password: "password123" },
         headers: { "Authorization" => "Bearer #{token}" }
 
       expect(response).to have_http_status(:ok)
-      expect(JSON.parse(response.body)["email"]).to eq("new@example.com")
-      expect(user.reload.email).to eq("new@example.com")
+      expect(JSON.parse(response.body)["login_id"]).to eq("new_id")
+      expect(user.reload.login_id).to eq("new_id")
     end
 
-    it "rejects an email change without current_password" do
+    it "現在のパスワードがなければログインIDを変えられない" do
       user = create(:user, password: "password123")
       token = JsonWebToken.encode(user_id: user.id)
 
-      patch "/api/me", params: { email: "new@example.com" }, headers: { "Authorization" => "Bearer #{token}" }
+      patch "/api/me", params: { login_id: "new_id" }, headers: { "Authorization" => "Bearer #{token}" }
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(user.reload.email).not_to eq("new@example.com")
+      expect(user.reload.login_id).not_to eq("new_id")
     end
 
-    it "rejects an email change with an incorrect current_password" do
+    it "現在のパスワードが間違っていればログインIDを変えられない" do
       user = create(:user, password: "password123")
       token = JsonWebToken.encode(user_id: user.id)
 
       patch "/api/me",
-        params: { email: "new@example.com", current_password: "wrong-password" },
+        params: { login_id: "new_id", current_password: "wrong-password" },
         headers: { "Authorization" => "Bearer #{token}" }
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(user.reload.email).not_to eq("new@example.com")
+      expect(user.reload.login_id).not_to eq("new_id")
     end
 
     it "updates the password with the correct current_password" do
