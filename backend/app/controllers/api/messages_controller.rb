@@ -18,7 +18,14 @@ module Api
         return
       end
 
-      translated_body = translate(original_body)
+      character = preview_params[:character].presence || MessageTranslator::DEFAULT_CHARACTER
+
+      unless MessageTranslator::CHARACTERS.key?(character)
+        render json: { errors: [ "煽りキャラが正しくありません" ] }, status: :unprocessable_entity
+        return
+      end
+
+      translated_body = translate(original_body, character)
       return if performed?
 
       render json: { translated_body: translated_body }
@@ -37,15 +44,15 @@ module Api
 
     private
 
-    def translate(text)
+    def translate(text, character)
       handle_ai_error("AI変換に失敗しました。もう一度お試しください。") do
         partner_display_name = @room.room_members.find_by(user: current_user).partner_display_name
-        MessageTranslator.translate(text, partner_display_name: partner_display_name)
+        MessageTranslator.translate(text, partner_display_name: partner_display_name, character: character)
       end
     end
 
     def preview_params
-      params.require(:message).permit(:original_body)
+      params.require(:message).permit(:original_body, :character)
     end
 
     def create_params

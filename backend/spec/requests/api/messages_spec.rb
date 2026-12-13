@@ -51,9 +51,30 @@ RSpec.describe "Api::Messages", type: :request do
         post "/api/rooms/#{room.id}/messages/preview", params: { message: { original_body: "なんで私ばっかり家事してるの？" } }, headers: headers
       }.not_to change(Message, :count)
 
-      expect(MessageTranslator).to have_received(:translate).with("なんで私ばっかり家事してるの？", partner_display_name: "妻")
+      expect(MessageTranslator).to have_received(:translate).with("なんで私ばっかり家事してるの？", partner_display_name: "妻", character: "standard")
       expect(response).to have_http_status(:ok)
       expect(JSON.parse(response.body)).to eq({ "translated_body" => "煽り口調に変換された文章" })
+    end
+
+    it "character を渡すと、そのキャラで変換する" do
+      post "/api/rooms/#{room.id}/messages/preview", params: { message: { original_body: "洗い物しておいて", character: "rude_butler" } }, headers: headers
+
+      expect(MessageTranslator).to have_received(:translate).with("洗い物しておいて", partner_display_name: "妻", character: "rude_butler")
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "character を省略すると「ふつう」（standard）で変換する" do
+      post "/api/rooms/#{room.id}/messages/preview", params: { message: { original_body: "洗い物しておいて" } }, headers: headers
+
+      expect(MessageTranslator).to have_received(:translate).with("洗い物しておいて", partner_display_name: "妻", character: "standard")
+    end
+
+    it "一覧にないキャラは 422 を返し、AI を呼ばない" do
+      post "/api/rooms/#{room.id}/messages/preview", params: { message: { original_body: "洗い物しておいて", character: "unknown" } }, headers: headers
+
+      expect(MessageTranslator).not_to have_received(:translate)
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(JSON.parse(response.body)["errors"]).to eq([ "煽りキャラが正しくありません" ])
     end
 
     it "returns unprocessable_entity with a blank original_body without calling the AI" do

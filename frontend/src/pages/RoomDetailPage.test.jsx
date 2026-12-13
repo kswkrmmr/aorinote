@@ -99,6 +99,71 @@ describe('RoomDetailPage', () => {
     })
   })
 
+  it('煽りキャラの初期値は「ふつう」で、そのまま変換すると character に standard が入る', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockApi({
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
+      'GET /api/rooms/1': () =>
+        jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
+      'GET /api/rooms/1/messages': () => jsonResponse([]),
+      'POST /api/rooms/1/messages/preview': () => jsonResponse({ translated_body: '煽り済み' }),
+    })
+
+    renderRoom()
+
+    const select = await screen.findByLabelText('煽りキャラ')
+    expect(select).toHaveDisplayValue('ふつう')
+
+    await user.type(screen.getByLabelText('メッセージを送る'), '洗い物しておいて')
+    await user.click(screen.getByRole('button', { name: 'AIに煽ってもらう' }))
+    await screen.findByLabelText('煽り変換の結果（編集できます）')
+
+    const previewCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/messages/preview'))
+    expect(JSON.parse(previewCall[1].body)).toEqual({
+      message: { original_body: '洗い物しておいて', character: 'standard' },
+    })
+  })
+
+  it('キャラを選んで変換すると preview のリクエストに character が入り、送信後も選んだキャラが残る', async () => {
+    const user = userEvent.setup()
+    const fetchMock = mockApi({
+      'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
+      'GET /api/rooms/1': () =>
+        jsonResponse({ id: 1, partner_display_name: 'あいて', awaiting_partner: false }),
+      'GET /api/rooms/1/messages': () => jsonResponse([]),
+      'POST /api/rooms/1/messages/preview': () =>
+        jsonResponse({ translated_body: 'あらあら、洗い物もまだですの？' }),
+      'POST /api/rooms/1/messages': (options) => {
+        const { message } = JSON.parse(options.body)
+        return jsonResponse({ id: 20, user_id: 1, ...message }, 201)
+      },
+    })
+
+    renderRoom()
+
+    const select = await screen.findByLabelText('煽りキャラ')
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'ふつう',
+      'ヤンキー',
+      'お嬢様',
+      '無礼な執事',
+      '論破したがりさん',
+    ])
+    await user.selectOptions(select, 'お嬢様')
+    await user.type(screen.getByLabelText('メッセージを送る'), '洗い物しておいて')
+    await user.click(screen.getByRole('button', { name: 'AIに煽ってもらう' }))
+    await screen.findByLabelText('煽り変換の結果（編集できます）')
+
+    const previewCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/messages/preview'))
+    expect(JSON.parse(previewCall[1].body)).toEqual({
+      message: { original_body: '洗い物しておいて', character: 'ojousama' },
+    })
+
+    await user.click(screen.getByRole('button', { name: '送信する' }))
+    expect(await screen.findByText('あらあら、洗い物もまだですの？')).toBeInTheDocument()
+    expect(await screen.findByLabelText('煽りキャラ')).toHaveDisplayValue('お嬢様')
+  })
+
   it('AI変換に失敗したらエラーを表示する', async () => {
     const user = userEvent.setup()
     mockApi({
