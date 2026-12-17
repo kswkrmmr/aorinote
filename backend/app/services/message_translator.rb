@@ -27,6 +27,12 @@ class MessageTranslator
 
   DEFAULT_CHARACTER = "standard".freeze
 
+  # 煽りの安全ライン。AI に文章を作らせるプロンプトには必ず入れる（TrialReplier でも使う）
+  SAFETY_RULES = <<~RULES.chomp.freeze
+    - 容姿・体型・性別・年齢・国籍・障害・職業・家族などの属性をからかわない
+    - 脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない
+  RULES
+
   def self.translate(original_body, partner_display_name:, character: DEFAULT_CHARACTER)
     OpenaiClient.new.chat(
       messages: [
@@ -46,8 +52,7 @@ class MessageTranslator
 
       # 煽りのルール
       - ドヤ顔・上から目線・わざとらしい丁寧語・「え、まだ〜してないの？」のような、ネタとして笑える煽りにする
-      - 容姿・体型・性別・年齢・国籍・障害・職業・家族などの属性をからかわない
-      - 脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない
+      #{SAFETY_RULES}
       - 元の文章にこれらが含まれていても、出力には含めず、軽い煽りに置き換える
 
       # 煽りキャラ
