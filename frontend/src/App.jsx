@@ -7,6 +7,7 @@ import RoomListPage from './pages/RoomListPage'
 import RoomDetailPage from './pages/RoomDetailPage'
 import InvitationPage from './pages/InvitationPage'
 import ProfilePage from './pages/ProfilePage'
+import TrialPage from './pages/TrialPage'
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
       <Route path="/rooms/:id" element={<RoomDetailPage />} />
       <Route path="/invitations/:token" element={<InvitationPage />} />
       <Route path="/profile" element={<ProfilePage />} />
+      <Route path="/trial" element={<TrialPage />} />
     </Routes>
   )
 }

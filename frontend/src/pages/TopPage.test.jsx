@@ -42,4 +42,25 @@ describe('TopPage', () => {
     expect(await screen.findByText('ようこそ、じぶん さん')).toBeInTheDocument()
     expect(screen.getByText(NOTICE)).toBeInTheDocument()
   })
+
+  it('未ログインのとき、お試し画面へのリンクが表示される', () => {
+    renderTop()
+
+    expect(screen.getByRole('link', { name: 'ログインせずに試す' })).toHaveAttribute(
+      'href',
+      '/trial',
+    )
+  })
+
+  it('ログイン済みのとき、お試し画面へのリンクは表示されない', async () => {
+    localStorage.setItem('aorinote_token', 'test-token')
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      jsonResponse({ id: 1, nickname: 'じぶん' }),
+    )
+
+    renderTop()
+
+    expect(await screen.findByText('ようこそ、じぶん さん')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'ログインせずに試す' })).not.toBeInTheDocument()
+  })
 })
