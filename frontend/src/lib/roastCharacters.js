@@ -8,3 +8,8 @@ export const ROAST_CHARACTERS = [
 ]
 
 export const DEFAULT_ROAST_CHARACTER = 'standard'
+
+// お試し画面の相手役（AI）のキャラを決める
+export function pickRandomCharacter() {
+  return ROAST_CHARACTERS[Math.floor(Math.random() * ROAST_CHARACTERS.length)]
+}

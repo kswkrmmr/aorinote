@@ -54,6 +54,9 @@ function TopPage() {
             <Link to="/signup" className={buttonVariants()}>
               はじめてみる
             </Link>
+            <Link to="/trial" className={buttonVariants({ variant: 'outline' })}>
+              ログインせずに試す
+            </Link>
             <p className="form-hint">
               すでにアカウントをお持ちの方は
               <Link to="/login" className="text-link">
