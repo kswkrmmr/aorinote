@@ -1,0 +1,74 @@
+require "rails_helper"
+
+RSpec.describe TrialReplier do
+  let(:client) { instance_double(OpenaiClient, chat: "それってあなたの感想ですよね？") }
+
+  before { allow(OpenaiClient).to receive(:new).and_return(client) }
+
+  def sent_messages
+    sent = nil
+    expect(client).to have_received(:chat) { |messages:| sent = messages }
+    sent
+  end
+
+  describe ".reply" do
+    it "会話の流れを user / assistant に対応させて AI に渡し、返信を返す" do
+      result = described_class.reply(
+        [
+          { role: "user", body: "洗い物まだなの？" },
+          { role: "partner", body: "データあります？" },
+          { role: "user", body: "シンク見てごらん？" }
+        ],
+        character: "ronpa"
+      )
+
+      expect(result).to eq("それってあなたの感想ですよね？")
+      expect(sent_messages).to eq(
+        [
+          { role: "system", content: described_class.system_prompt("ronpa") },
+          { role: "user", content: "洗い物まだなの？" },
+          { role: "assistant", content: "データあります？" },
+          { role: "user", content: "シンク見てごらん？" }
+        ]
+      )
+    end
+
+    it "AI に渡す履歴は直近6通に絞る" do
+      messages = (1..9).map { |n| { role: n.odd? ? "user" : "partner", body: "#{n}通目" } }
+
+      described_class.reply(messages, character: "standard")
+
+      expect(sent_messages.drop(1).map { |m| m[:content] }).to eq(
+        [ "4通目", "5通目", "6通目", "7通目", "8通目", "9通目" ]
+      )
+    end
+
+    it "最後の1通より前の本文は500文字で切り詰める" do
+      described_class.reply(
+        [
+          { role: "partner", body: "あ" * 501 },
+          { role: "user", body: "い" * 500 }
+        ],
+        character: "standard"
+      )
+
+      expect(sent_messages.drop(1).map { |m| m[:content] }).to eq([ "あ" * 500, "い" * 500 ])
+    end
+  end
+
+  describe ".system_prompt" do
+    it "返信を1〜2文の短さにする指示が入る" do
+      expect(described_class.system_prompt("standard")).to include("1〜2文")
+    end
+
+    MessageTranslator::CHARACTERS.each do |key, character|
+      it "キャラが #{key}（#{character[:name]}）のとき、口調の指示と安全ラインの文言が入る" do
+        prompt = described_class.system_prompt(key)
+
+        expect(prompt).to include(character[:tone])
+        expect(prompt).to include("容姿・体型・性別・年齢・国籍・障害・職業・家族などの属性をからかわない")
+        expect(prompt).to include("脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない")
+      end
+    end
+  end
+end

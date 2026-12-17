@@ -21,5 +21,7 @@ Rails.application.routes.draw do
     end
     get "invitations/:token", to: "invitations#show"
     post "invitations/:token/join", to: "invitations#join"
+    post "trial/preview", to: "trials#preview"
+    post "trial/reply", to: "trials#reply"
   end
 end
