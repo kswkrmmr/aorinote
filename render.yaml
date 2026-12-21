@@ -1,0 +1,49 @@
+# Render の Blueprint。Render の画面の「New」→「Blueprint」でこのリポジトリを選ぶと、
+# バックエンドとフロントエンドの2つのサービスがまとめて作られる。
+# 手順と環境変数の説明は README の「本番環境」にある。
+services:
+  # バックエンド（Rails API + Action Cable）。backend/Dockerfile（本番用）で動かす
+  - type: web
+    name: aorinote-backend
+    runtime: docker
+    plan: free
+    region: singapore # 日本から近いリージョン
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      # Neon の接続文字列（postgresql://...）。Neon のプロジェクトの画面からコピーして入れる
+      - key: DATABASE_URL
+        sync: false
+      # OpenAI の API キー。OpenAI の管理画面で、あおりのて用に作ったものを入れる
+      - key: OPENAI_API_KEY
+        sync: false
+      # Rails の秘密鍵。ログインのトークンにも使う。Render に作らせる（変えると全員ログアウトになる）
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      # フロントエンドの URL（例 https://aorinote-frontend.onrender.com）。末尾の / は付けない。
+      # CORS と Action Cable で、このアドレスからの通信だけを許可する
+      - key: FRONTEND_ORIGIN
+        sync: false
+      # Thruster（Rails の前に立つ HTTP サーバー）が待ち受けるポート。
+      # Render が Web Service に割り当てる既定のポート（10000）にそろえる
+      - key: HTTP_PORT
+        value: "10000"
+
+  # フロントエンド（React のビルド結果を静的に配る）
+  - type: web
+    name: aorinote-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      # 画面の切り替えはブラウザ側で行うので、/rooms/1 や /trial を直接開いても index.html を返す
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # バックエンドの URL（例 https://aorinote-backend.onrender.com）。末尾の / は付けない。
+      # ビルドのときに埋め込まれるので、変えたらフロントエンドを再デプロイする
+      - key: VITE_API_BASE_URL
+        sync: false
