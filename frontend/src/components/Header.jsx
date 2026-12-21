@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 const headerOutlineButton = cn(
   buttonVariants({ variant: 'outline' }),
-  'border-primary text-primary hover:bg-primary/10',
+  'border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-bg)]',
 )
 
 function Header() {
