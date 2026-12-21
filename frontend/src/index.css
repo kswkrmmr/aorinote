@@ -7,19 +7,22 @@
 
 @layer base {
   :root {
-    --text: #6b6375;
-    --text-h: #2a2430;
-    --bg: #fff;
-    --code-bg: #f4f3ec;
-    /* ブランドカラー。shadcn側の --accent / --border と衝突しないよう接頭辞を付けている */
-    --brand: #0d9488;
-    --brand-bg: rgba(13, 148, 136, 0.1);
-    --brand-border: rgba(13, 148, 136, 0.5);
-    --partner: #f7ddd6;
-    --partner-text: #9c4a35;
-    --partner-bubble: #fbeeea;
-    --social-bg: rgba(244, 243, 236, 0.5);
-    --shadow: rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+    /* 黒ベースのダークテーマ（白ベースの「あいのて」と対になる）。端末の設定によらず常にダーク表示 */
+    --text: #a39db3;
+    --text-h: #ece8f4;
+    --bg: #100d16;
+    --code-bg: #1b1724;
+    /* ブランドカラー（明るいネオンパープル）。黒の上に直接のせる文字や線に使う。
+       shadcn側の --accent / --border と衝突しないよう接頭辞を付けている */
+    --brand: #c08cff;
+    --brand-bg: rgba(192, 140, 255, 0.12);
+    --brand-border: rgba(192, 140, 255, 0.5);
+    --brand-glow: rgba(192, 140, 255, 0.6);
+    --partner: #272231;
+    --partner-text: #ece8f4;
+    --partner-bubble: #272231;
+    --social-bg: rgba(27, 23, 36, 0.5);
+    --shadow: rgba(0, 0, 0, 0.5) 0 10px 15px -3px, rgba(0, 0, 0, 0.4) 0 4px 6px -2px;
 
     /* 英数字はGeist、日本語はフォールバックして OS の標準日本語フォントで表示する */
     --sans: 'Geist Variable', system-ui, 'Hiragino Sans', 'Yu Gothic', sans-serif;
@@ -29,7 +32,7 @@
 
     font: 18px/145% var(--sans);
     letter-spacing: 0.18px;
-    color-scheme: light;
+    color-scheme: dark;
     color: var(--text);
     background: var(--bg);
     font-synthesis: none;
@@ -154,70 +157,37 @@
 }
 
 :root {
-  --background: #fdfaf6;
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.6 0.118 184.704);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.118 184.704 / 0.5);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --background: #100d16;
+  --foreground: #ece8f4;
+  --card: #1b1724;
+  --card-foreground: #ece8f4;
+  --popover: #1b1724;
+  --popover-foreground: #ece8f4;
+  /* ボタンの背景・自分の吹き出し。文字色としては暗いので、黒の上の文字には --brand を使う */
+  --primary: #8b3fe0;
+  --primary-foreground: #ffffff;
+  --secondary: #1b1724;
+  --secondary-foreground: #ece8f4;
+  --muted: #1b1724;
+  --muted-foreground: #a39db3;
+  --accent: #272231;
+  --accent-foreground: #ece8f4;
+  --destructive: #ff5c7a;
+  --border: #332d40;
+  --input: #332d40;
+  --ring: rgba(192, 140, 255, 0.5);
+  --chart-1: #c08cff;
+  --chart-2: #8b3fe0;
+  --chart-3: #a39db3;
+  --chart-4: #332d40;
+  --chart-5: #272231;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.777 0.152 181.912);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.777 0.152 181.912 / 0.5);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: #1b1724;
+  --sidebar-foreground: #ece8f4;
+  --sidebar-primary: #8b3fe0;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #272231;
+  --sidebar-accent-foreground: #ece8f4;
+  --sidebar-border: #332d40;
+  --sidebar-ring: rgba(192, 140, 255, 0.5);
 }
