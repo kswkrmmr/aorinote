@@ -61,6 +61,14 @@ RSpec.describe TrialReplier do
       expect(described_class.system_prompt("standard")).to include("1〜2文")
     end
 
+    it "冷たい執事の返信にも、新しい口調の指示が入る" do
+      expect(described_class.system_prompt("rude_butler")).to include("主人に心底あきれている、冷淡な執事の口調にする。")
+    end
+
+    it "屁理屈さんの返信にも、新しい口調の指示が入る" do
+      expect(described_class.system_prompt("ronpa")).to include("論破したつもりで空回りしている、残念な屁理屈屋の口調にする。")
+    end
+
     MessageTranslator::CHARACTERS.each do |key, character|
       it "キャラが #{key}（#{character[:name]}）のとき、口調の指示と安全ラインの文言が入る" do
         prompt = described_class.system_prompt(key)

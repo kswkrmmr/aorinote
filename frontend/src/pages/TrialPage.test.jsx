@@ -118,7 +118,7 @@ describe('TrialPage', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.99)
     renderTrial()
 
-    expect(screen.getByText('お相手：AIさん（論破したがりさん）')).toBeInTheDocument()
+    expect(screen.getByText('お相手：AIさん（屁理屈さん）')).toBeInTheDocument()
   })
 
   it('返信を待つ間は返信中と表示し、次を送れない', async () => {

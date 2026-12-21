@@ -152,8 +152,8 @@ describe('RoomDetailPage', () => {
       'ふつう',
       'ヤンキー',
       'お嬢様',
-      '無礼な執事',
-      '論破したがりさん',
+      '冷たい執事',
+      '屁理屈さん',
     ])
     await user.selectOptions(select, 'お嬢様')
     await user.type(screen.getByLabelText('メッセージを送る'), '洗い物しておいて')
