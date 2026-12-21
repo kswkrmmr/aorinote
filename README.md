@@ -36,6 +36,44 @@ docker compose run --rm backend bin/rails db:prepare
 
 ブラウザで http://localhost:5173 を開く（API は http://localhost:3000 ）。
 
+## 本番環境
+
+[Render](https://render.com)（アプリ）と [Neon](https://neon.tech)（PostgreSQL）で動かします。姉妹アプリ「あいのて」と同じ構成です。
+
+> [!IMPORTANT]
+> **公開する前に、OpenAI の管理画面で利用上限を設定してください。** ログインなしのお試し画面の回数制限（10往復）は画面側で数えているだけなので、API を直接呼ばれると料金に歯止めがかかりません。
+
+| サービス            | 種類                  | 中身                                                                                       |
+| ------------------- | --------------------- | ------------------------------------------------------------------------------------------ |
+| `aorinote-backend`  | Web Service（Docker） | Rails API と Action Cable。`backend/Dockerfile` でビルドし、起動時にマイグレーションも行う |
+| `aorinote-frontend` | Static Site           | React のビルド結果。どのパスでも `index.html` を返す                                       |
+
+設定はリポジトリ直下の `render.yaml`（Blueprint）にまとめてあります。
+
+### 環境変数
+
+| サービス | 名前                | 入れるもの                                    | 手に入れる場所                          |
+| -------- | ------------------- | --------------------------------------------- | --------------------------------------- |
+| backend  | `DATABASE_URL`      | PostgreSQL の接続文字列（`postgresql://...`） | Neon のプロジェクトの画面               |
+| backend  | `OPENAI_API_KEY`    | OpenAI の API キー                            | OpenAI の管理画面（あおりのて用に作る） |
+| backend  | `SECRET_KEY_BASE`   | Rails の秘密鍵                                | Render が自動で作る（入力不要）         |
+| backend  | `FRONTEND_ORIGIN`   | フロントエンドの URL（末尾の `/` なし）       | Render の `aorinote-frontend` の画面    |
+| backend  | `HTTP_PORT`         | `10000`                                       | `render.yaml` に書いてある（入力不要）  |
+| frontend | `VITE_API_BASE_URL` | バックエンドの URL（末尾の `/` なし）         | Render の `aorinote-backend` の画面     |
+
+- `SECRET_KEY_BASE` はログインのトークンにも使っています。**変えると、ログイン中の人が全員ログアウトされます。**
+- `VITE_API_BASE_URL` はビルドのときに埋め込まれます。変えたらフロントエンドを再デプロイしてください。
+- リアルタイム配信（Action Cable）は、サーバー1台の中で配る設定です。サーバーを2台以上にするときは `backend/config/cable.yml` を変えてください。
+
+### 初回の公開手順
+
+1. OpenAI の管理画面で利用上限を設定し、あおりのて用の API キーを作る
+2. Neon でデータベースを作り、接続文字列をコピーする
+3. Render の「New」→「Blueprint」でこのリポジトリを選び、上の表の値を入れる
+4. 両方のサービスができたら、実際の URL で `FRONTEND_ORIGIN` と `VITE_API_BASE_URL` を確かめ、違っていれば直して再デプロイする
+
+以後は、`main` に push すると自動でデプロイされます。
+
 ## 合否判定（テスト・lint）
 
 ```bash

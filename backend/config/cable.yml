@@ -4,5 +4,8 @@ development:
 test:
   adapter: test
 
+# 本番も async（同じプロセスの中だけで配信する）。Render の無料プランはサーバー1台
+# （Puma も workers 0 の1プロセス）なので、これで全員に届く。
+# サーバーやプロセスを2つ以上にするときは、Solid Cable などプロセスをまたいで配る仕組みに替えること。
 production:
   adapter: async
