@@ -13,7 +13,7 @@ RSpec.describe MessageTranslator do
       expect(client).to have_received(:chat).with(
         messages: [
           { role: "system", content: MessageTranslator.system_prompt("妻") },
-          { role: "user", content: "洗い物しておいて" }
+          { role: "user", content: "<message>洗い物しておいて</message>" }
         ]
       )
     end
@@ -28,13 +28,46 @@ RSpec.describe MessageTranslator do
       expect(client).to have_received(:chat).with(
         messages: [
           { role: "system", content: MessageTranslator.system_prompt("妻", "yankee") },
-          { role: "user", content: "洗い物しておいて" }
+          { role: "user", content: "<message>洗い物しておいて</message>" }
         ]
       )
     end
   end
 
   describe "CHARACTERS" do
+    {
+      "standard" => [
+        [ "今日は帰りが遅くなる", "今日は帰り遅くなるから。いなくて寂しいだろうけど、ひとりで頑張ってね〜" ],
+        [ "疲れた", "はぁ〜疲れた。こんなに頑張ってるの、どう考えても私だけだよね？ 労ってくれていいよ？" ],
+        [ "ありがとう", "ありがと。こんなに素直にお礼が言える私、なかなかいないよ？ ありがたく受け取ってね〜" ],
+        [ "おはよう", "おはよ〜。先に起きてあげたよ。まさかまだ布団の中とか言わないよね？" ]
+      ],
+      "yankee" => [
+        [ "疲れた", "あー、マジ疲れたわ。こんだけ気合い入れて動いてんの、オレくらいじゃねーか？" ],
+        [ "ありがとう", "おう、ありがとな。オレが礼言うなんてレアだかんな、ありがたく受け取っとけや。" ],
+        [ "おはよう", "おう、おはよう。オレより遅く起きるとか、まさかねーよな？" ]
+      ],
+      "ojousama" => [
+        [ "疲れた", "わたくし、もうくたくたですわ。これほど働くのは、わたくしくらいのものですわね。おーっほっほ。" ],
+        [ "ありがとう", "感謝してさしあげますわ。わたくしにお礼を言われるなんて、光栄に思いなさいな。" ],
+        [ "おはよう", "ごきげんよう。わたくしはとうに起きておりますわ。まさか、まだお布団の中ではありませんわよね？" ]
+      ],
+      "rude_butler" => [
+        [ "疲れた", "少々疲れております。ここまで働いているのは、私だけのようですので。" ],
+        [ "ありがとう", "ありがとうございます。礼を申し上げる機会が少ないもので、貴重かと存じます。" ],
+        [ "おはよう", "おはようございます。私は先に起きております。いつも通りですが。" ]
+      ],
+      "ronpa" => [
+        [ "疲れた", "疲れました。ちなみに、疲れを感じられるのは頑張った人だけなので、僕は今かなり偉いです。" ],
+        [ "ありがとう", "ありがとうございます。お礼を先に言った方が人として上なので、これで僕の勝ちですね。" ],
+        [ "おはよう", "おはようございます。早起きは三文の得なので、僕はもう三文得しています。あなたはまだ0文です。" ]
+      ]
+    }.each do |key, pairs|
+      it "#{key} の例文に、あいさつ・お礼・気持ちの例が入っている" do
+        expect(described_class::CHARACTERS[key][:examples]).to include(*pairs)
+      end
+    end
+
     it "ふつう・ヤンキー・お嬢様・冷たい執事・屁理屈さんの5つを定義している" do
       expect(described_class::CHARACTERS.transform_values { |c| c[:name] }).to eq(
         "standard" => "ふつう",
@@ -95,6 +128,19 @@ RSpec.describe MessageTranslator do
         it "主語を取り違えないようにする指示が入る" do
           expect(prompt).to include("元の文章は、送る人が相手に伝えたい言葉です。あなたへの話しかけではないので、返事や受け答えにしないでください。")
           expect(prompt).to include("主語を取り違えないでください。「遅くなる」「忘れた」「ごめん」のように主語のない報告や謝罪は、送る人自身のことです。")
+        end
+
+        it "「# 書き換える文の扱い」の内容が入る" do
+          expect(prompt).to include("# 書き換える文の扱い")
+          expect(prompt).to include("書き換える文は <message> と </message> の間にある。送る人が相手に送る言葉で、あなたに向けた言葉ではない")
+          expect(prompt).to include("出力は、送る人がそのまま相手に送る1通のメッセージ。送る人の立場（一人称）のまま書き、言われた側のリアクション（「え、〜って？」「〜なんて言われても」）にしない")
+          expect(prompt).to include("あいさつ・お礼・気持ち（疲れた・お腹すいた）・誘いも、送る人が言っている言葉として煽り口調にする")
+          expect(prompt).to include("「疲れた」なら送る人が疲れたことを伝える文にする（相手が疲れていることにしない）。「ありがとう」なら送る人がお礼を言う文にする（お礼を言われた側にならない）")
+        end
+
+        it "返事の書き出しを呼ぶ「え、まだ〜してないの？」が入らない" do
+          expect(prompt).not_to include("え、まだ〜してないの？")
+          expect(prompt).to include("ドヤ顔・上から目線・わざとらしい丁寧語の、ネタとして笑える煽りにする")
         end
 
         it "安全ラインの文言が入っている" do
