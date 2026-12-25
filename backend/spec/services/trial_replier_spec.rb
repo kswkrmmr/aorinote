@@ -37,7 +37,7 @@ RSpec.describe TrialReplier do
     it "AI に渡す履歴は直近6通に絞る" do
       messages = (1..9).map { |n| { role: n.odd? ? "user" : "partner", body: "#{n}通目" } }
 
-      described_class.reply(messages, character: "standard")
+      described_class.reply(messages, character: "yankee")
 
       expect(sent_messages[1...-1].map { |m| m[:content] }).to eq(
         [ "4通目", "5通目", "6通目", "7通目", "8通目", "9通目" ]
@@ -50,7 +50,7 @@ RSpec.describe TrialReplier do
           { role: "partner", body: "あ" * 501 },
           { role: "user", body: "い" * 500 }
         ],
-        character: "standard"
+        character: "yankee"
       )
 
       expect(sent_messages[1...-1].map { |m| m[:content] }).to eq([ "あ" * 500, "い" * 500 ])
@@ -72,7 +72,7 @@ RSpec.describe TrialReplier do
 
   describe ".system_prompt" do
     it "返信を1〜2文の短さにする指示が入る" do
-      expect(described_class.system_prompt("standard")).to include("1〜2文")
+      expect(described_class.system_prompt("yankee")).to include("1〜2文")
     end
 
     it "冷たい執事の返信にも、新しい口調の指示が入る" do

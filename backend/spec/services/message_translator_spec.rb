@@ -36,12 +36,6 @@ RSpec.describe MessageTranslator do
 
   describe "CHARACTERS" do
     {
-      "standard" => [
-        [ "今日は帰りが遅くなる", "今日は帰り遅くなるから。いなくて寂しいだろうけど、ひとりで頑張ってね〜" ],
-        [ "疲れた", "はぁ〜疲れた。こんなに頑張ってるの、どう考えても私だけだよね？ 労ってくれていいよ？" ],
-        [ "ありがとう", "ありがと。こんなに素直にお礼が言える私、なかなかいないよ？ ありがたく受け取ってね〜" ],
-        [ "おはよう", "おはよ〜。先に起きてあげたよ。まさかまだ布団の中とか言わないよね？" ]
-      ],
       "yankee" => [
         [ "疲れた", "あー、マジ疲れたわ。こんだけ気合い入れて動いてんの、オレくらいじゃねーか？" ],
         [ "ありがとう", "おう、ありがとな。オレが礼言うなんてレアだかんな、ありがたく受け取っとけや。" ],
@@ -69,10 +63,6 @@ RSpec.describe MessageTranslator do
     end
 
     {
-      "standard" => [
-        [ "今なにしてる？", "今なにしてるか聞いてあげるけど？ まさかまたゴロゴロしてるだけとか言わないよね？" ],
-        [ "週末あいてる？", "週末あいてるか一応聞いとくね。どうせ予定なんてないだろうけど〜" ]
-      ],
       "yankee" => [
         [ "今なにしてる？", "おう、今なにしてんだ？ まさかダラダラしてんじゃねーだろうな？" ],
         [ "週末あいてる？", "おう、週末あいてっか？ オレが誘ってやるんだから、空けとくのがスジってもんだろ。" ]
@@ -96,10 +86,6 @@ RSpec.describe MessageTranslator do
     end
 
     {
-      "standard" => [
-        [ "もうごはん食べた？", "もうごはん食べたか聞いてあげるけど？ まさかまだとか言わないよね？" ],
-        [ "調子どう？", "調子どうか一応聞いてあげる。まさか私より元気とか言わないよね？" ]
-      ],
       "yankee" => [
         [ "もうごはん食べた？", "おう、もうメシ食ったか？ まさかまだ食ってねーとか言わねーよな？" ],
         [ "調子どう？", "おう、調子どうよ？ オレより調子いいとか、まさかねーよな？" ]
@@ -122,9 +108,8 @@ RSpec.describe MessageTranslator do
       end
     end
 
-    it "ふつう・ヤンキー・お嬢様・冷たい執事・屁理屈さんの5つを定義している" do
+    it "ヤンキー・お嬢様・冷たい執事・屁理屈さんの4つを定義し、「ふつう」はない" do
       expect(described_class::CHARACTERS.transform_values { |c| c[:name] }).to eq(
-        "standard" => "ふつう",
         "yankee" => "ヤンキー",
         "ojousama" => "お嬢様",
         "rude_butler" => "冷たい執事",
@@ -149,9 +134,9 @@ RSpec.describe MessageTranslator do
       expect(prompt).to include("脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない")
     end
 
-    it "キャラを省略すると「ふつう」の口調の指示が入る" do
-      expect(described_class.system_prompt("妻")).to eq(described_class.system_prompt("妻", "standard"))
-      expect(described_class.system_prompt("妻")).to include(described_class::CHARACTERS["standard"][:tone])
+    it "キャラを省略するとヤンキーの口調の指示が入る" do
+      expect(described_class.system_prompt("妻")).to eq(described_class.system_prompt("妻", "yankee"))
+      expect(described_class.system_prompt("妻")).to include(described_class::CHARACTERS["yankee"][:tone])
     end
 
     MessageTranslator::CHARACTERS.each do |key, character|
@@ -221,6 +206,10 @@ RSpec.describe MessageTranslator do
       expect(described_class.system_prompt("妻", "ronpa")).to include(
         "論破したつもりで空回りしている、残念な屁理屈屋の口調にする。「ですます」で、大げさな理屈・怪しい統計・無理のあるたとえのどれか1つを自信満々に持ち出すが、どこかずれていて笑える。相手を見下しながら、自分の理屈の穴には気づかない。「統計的に」「僕調べ」などの決まり文句に頼らず、理屈の種類を毎回変える。短くまとめる"
       )
+    end
+
+    it "なくした「ふつう」（standard）は KeyError になる" do
+      expect { described_class.system_prompt("妻", "standard") }.to raise_error(KeyError)
     end
 
     it "一覧にないキャラは KeyError になる" do

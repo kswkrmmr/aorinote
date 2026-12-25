@@ -105,7 +105,7 @@ describe('RoomDetailPage', () => {
     })
   })
 
-  it('煽りキャラの初期値は「ふつう」で、そのまま変換すると character に standard が入る', async () => {
+  it('煽りキャラの初期値はヤンキーで、そのまま変換すると character に yankee が入る', async () => {
     const user = userEvent.setup()
     const fetchMock = mockApi({
       'GET /api/me': () => jsonResponse({ id: 1, nickname: 'じぶん', login_id: 'jibun' }),
@@ -118,7 +118,7 @@ describe('RoomDetailPage', () => {
     renderRoom()
 
     const select = await screen.findByLabelText('煽りキャラ')
-    expect(select).toHaveDisplayValue('ふつう')
+    expect(select).toHaveDisplayValue('ヤンキー')
 
     await user.type(screen.getByLabelText('メッセージを送る'), '洗い物しておいて')
     await user.click(screen.getByRole('button', { name: 'AIに煽ってもらう' }))
@@ -126,7 +126,7 @@ describe('RoomDetailPage', () => {
 
     const previewCall = fetchMock.mock.calls.find(([url]) => url.endsWith('/messages/preview'))
     expect(JSON.parse(previewCall[1].body)).toEqual({
-      message: { original_body: '洗い物しておいて', character: 'standard' },
+      message: { original_body: '洗い物しておいて', character: 'yankee' },
     })
   })
 
@@ -149,7 +149,6 @@ describe('RoomDetailPage', () => {
 
     const select = await screen.findByLabelText('煽りキャラ')
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'ふつう',
       'ヤンキー',
       'お嬢様',
       '冷たい執事',
