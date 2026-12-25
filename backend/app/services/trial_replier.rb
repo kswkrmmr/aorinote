@@ -13,11 +13,25 @@ class TrialReplier
       { role: OPENAI_ROLES.fetch(message[:role]), content: message[:body].first(BODY_MAX_LENGTH) }
     end
 
-    OpenaiClient.new.chat(messages: [ { role: "system", content: system_prompt(character) }, *history ])
+    # AI は直前の会話の口調をまねやすいので、履歴の後ろでキャラを念押しする
+    OpenaiClient.new.chat(
+      messages: [
+        { role: "system", content: system_prompt(character) },
+        *history,
+        { role: "system", content: reminder(character) }
+      ]
+    )
+  end
+
+  def self.reminder(character)
+    name = MessageTranslator::CHARACTERS.fetch(character)[:name]
+    "あなたは#{name}です。相手の口調にうつらず、#{name}の口調で1〜2文で返してください。"
   end
 
   def self.system_prompt(character)
     tone = MessageTranslator::CHARACTERS.fetch(character)[:tone]
+    # AI は指示より例文をまねるので、そのキャラの変換後の文を口調の見本として見せる
+    examples = MessageTranslator::CHARACTERS.fetch(character)[:examples].map { |_original, translated| "- #{translated}" }.join("\n")
 
     <<~PROMPT
       あなたは、仲の良い2人がふざけて煽り合うチャットの相手役です。
@@ -31,7 +45,12 @@ class TrialReplier
 
       # 煽りキャラ
       #{tone}
+      - 相手のメッセージの口調・語尾・決めゼリフ（「おーっほっほ」「〜ですわ」「マジで」など）はまねしない
+      - 相手がどのキャラの口調で話してきても、自分のキャラの口調だけで返す
       どのキャラでも、上の煽りのルールを必ず守る。
+
+      # あなたの口調の例
+      #{examples}
 
       # 出力の形式
       1〜2文で短く返してください。

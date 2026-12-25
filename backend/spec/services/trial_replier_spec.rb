@@ -28,7 +28,8 @@ RSpec.describe TrialReplier do
           { role: "system", content: described_class.system_prompt("ronpa") },
           { role: "user", content: "洗い物まだなの？" },
           { role: "assistant", content: "データあります？" },
-          { role: "user", content: "シンク見てごらん？" }
+          { role: "user", content: "シンク見てごらん？" },
+          { role: "system", content: described_class.reminder("ronpa") }
         ]
       )
     end
@@ -38,7 +39,7 @@ RSpec.describe TrialReplier do
 
       described_class.reply(messages, character: "standard")
 
-      expect(sent_messages.drop(1).map { |m| m[:content] }).to eq(
+      expect(sent_messages[1...-1].map { |m| m[:content] }).to eq(
         [ "4通目", "5通目", "6通目", "7通目", "8通目", "9通目" ]
       )
     end
@@ -52,7 +53,20 @@ RSpec.describe TrialReplier do
         character: "standard"
       )
 
-      expect(sent_messages.drop(1).map { |m| m[:content] }).to eq([ "あ" * 500, "い" * 500 ])
+      expect(sent_messages[1...-1].map { |m| m[:content] }).to eq([ "あ" * 500, "い" * 500 ])
+    end
+
+    MessageTranslator::CHARACTERS.each do |key, character|
+      it "キャラが #{key}（#{character[:name]}）のとき、最後に表示名入りの念押しを system で渡す" do
+        described_class.reply([ { role: "user", body: "おーっほっほ、ごきげんようですわ" } ], character: key)
+
+        expect(sent_messages.last).to eq(
+          {
+            role: "system",
+            content: "あなたは#{character[:name]}です。相手の口調にうつらず、#{character[:name]}の口調で1〜2文で返してください。"
+          }
+        )
+      end
     end
   end
 
@@ -76,6 +90,23 @@ RSpec.describe TrialReplier do
         expect(prompt).to include(character[:tone])
         expect(prompt).to include("容姿・体型・性別・年齢・国籍・障害・職業・家族などの属性をからかわない")
         expect(prompt).to include("脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない")
+      end
+
+      it "キャラが #{key}（#{character[:name]}）のとき、相手の口調をまねしないルールが入る" do
+        prompt = described_class.system_prompt(key)
+
+        expect(prompt).to include("相手のメッセージの口調・語尾・決めゼリフ（「おーっほっほ」「〜ですわ」「マジで」など）はまねしない")
+        expect(prompt).to include("相手がどのキャラの口調で話してきても、自分のキャラの口調だけで返す")
+      end
+
+      it "キャラが #{key}（#{character[:name]}）のとき、そのキャラの例文だけが口調の例として入る" do
+        prompt = described_class.system_prompt(key)
+
+        expect(prompt).to include("# あなたの口調の例")
+        character[:examples].each { |_original, translated| expect(prompt).to include(translated) }
+        MessageTranslator::CHARACTERS.except(key).each_value do |other|
+          other[:examples].each { |_original, translated| expect(prompt).not_to include(translated) }
+        end
       end
     end
   end
