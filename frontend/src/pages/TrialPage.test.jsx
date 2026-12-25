@@ -88,7 +88,7 @@ describe('TrialPage', () => {
   })
 
   it('AI のキャラはランダムに決まり、会話の間は変わらない。会話は古い順に送る', async () => {
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.25)
     const fetchMock = mockTrialApi()
     renderTrial()
 

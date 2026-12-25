@@ -1,13 +1,12 @@
 // 煽りキャラの一覧（キーと表示名）。口調の指示はバックエンドの MessageTranslator::CHARACTERS にある
 export const ROAST_CHARACTERS = [
-  { key: 'standard', name: 'ふつう' },
   { key: 'yankee', name: 'ヤンキー' },
   { key: 'ojousama', name: 'お嬢様' },
   { key: 'rude_butler', name: '冷たい執事' },
   { key: 'ronpa', name: '屁理屈さん' },
 ]
 
-export const DEFAULT_ROAST_CHARACTER = 'standard'
+export const DEFAULT_ROAST_CHARACTER = 'yankee'
 
 // お試し画面の相手役（AI）のキャラを決める
 export function pickRandomCharacter() {

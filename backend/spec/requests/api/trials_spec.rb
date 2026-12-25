@@ -19,11 +19,11 @@ RSpec.describe "Api::Trials", type: :request do
       expect(JSON.parse(response.body)).to eq({ "translated_body" => "煽り口調の文章" })
     end
 
-    it "character を省略すると standard で変換する" do
+    it "character を省略すると yankee で変換する" do
       preview(original_body: "洗い物しておいて")
 
       expect(MessageTranslator).to have_received(:translate)
-        .with("洗い物しておいて", partner_display_name: "AIさん", character: "standard")
+        .with("洗い物しておいて", partner_display_name: "AIさん", character: "yankee")
     end
 
     it "character を渡すと、そのキャラで変換する" do
@@ -45,7 +45,8 @@ RSpec.describe "Api::Trials", type: :request do
       "本文が文字列でない" => { original_body: { a: 1 } },
       "本文が空" => { original_body: " " },
       "本文が201文字" => { original_body: "あ" * 201 },
-      "キャラが一覧にない" => { original_body: "テスト", character: "unknown" }
+      "キャラが一覧にない" => { original_body: "テスト", character: "unknown" },
+      "キャラがなくした「ふつう」" => { original_body: "テスト", character: "standard" }
     }.each do |reason, message|
       it "#{reason}なら 422 を返し、AI を呼ばない" do
         preview(message)
@@ -107,7 +108,8 @@ RSpec.describe "Api::Trials", type: :request do
       "最後の1通が user でない" => { character: "ronpa", messages: [ *valid, { role: "partner", body: "テスト" } ] },
       "最後の1通が501文字" => { character: "ronpa", messages: [ { role: "user", body: "あ" * 501 } ] },
       "キャラがない" => { messages: valid },
-      "キャラが一覧にない" => { character: "unknown", messages: valid }
+      "キャラが一覧にない" => { character: "unknown", messages: valid },
+      "キャラがなくした「ふつう」" => { character: "standard", messages: valid }
     }.each do |reason, params|
       it "#{reason}なら 422 を返し、AI を呼ばない" do
         reply(params)
