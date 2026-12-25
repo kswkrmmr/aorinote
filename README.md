@@ -1,5 +1,9 @@
 # あおりのて
 
+## 本番環境URL
+
+https://aorinote-frontend.onrender.com
+
 送る言葉を AI が「ちょっとイラッとする煽り口調」に変えて相手に届ける、2人用のチャットアプリ。
 とげのある言葉を優しく言い換える「あいのて」の逆をいくオマージュです。仲の良い2人がネタとして笑い合うためのもので、
 容姿・属性へのからかい、脅し、差別的な表現などは AI に出させないようにしています。
@@ -39,6 +43,11 @@ docker compose run --rm backend bin/rails db:prepare
 ## 本番環境
 
 [Render](https://render.com)（アプリ）と [Neon](https://neon.tech)（PostgreSQL）で動かします。姉妹アプリ「あいのて」と同じ構成です。
+
+- 公開中の URL：フロント https://aorinote-frontend.onrender.com 、バックエンド https://aorinote-backend.onrender.com
+- Neon のリージョンはシンガポール（Render とそろえている）。接続文字列は pooled ではない方（ホスト名に `-pooler` が付かない方）を使う。起動時のマイグレーションが失敗することがあるため
+- OpenAI の API キーは姉妹アプリ「あいのて」と共有している。利用上限は2つのアプリの合計にかかる
+- 無料プランなので、しばらく使わないと止まる。次に開くときは、起動に数十秒かかる
 
 > [!IMPORTANT]
 > **公開する前に、OpenAI の管理画面で利用上限を設定してください。** ログインなしのお試し画面の回数制限（10往復）は画面側で数えているだけなので、API を直接呼ばれると料金に歯止めがかかりません。
