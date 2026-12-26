@@ -106,7 +106,17 @@ class MessageTranslator
         { role: "user", content: "<message>#{original_body}</message>" }
       ]
     )
-    strip_outer_quotes(output)
+    strip_outer_quotes(strip_message_tags(output))
+  end
+
+  # 書き換える文を囲んで渡した印 <message> </message> を、AI がそのまま出力に残すことがある。
+  # 相手の画面に出ないよう、どこにあってもすべて外す（印がない出力はそのまま返す）
+  MESSAGE_TAG = %r{</?message>}
+
+  def self.strip_message_tags(output)
+    return output unless output.to_s.match?(MESSAGE_TAG)
+
+    output.gsub(MESSAGE_TAG, "").strip
   end
 
   # 例文の「元の文」→「変換後」の形をまねて、出力全体が「」で囲まれることがある。
