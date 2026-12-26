@@ -21,6 +21,12 @@ function renderTop() {
 }
 
 describe('TopPage', () => {
+  it('トップ画像（OGP 画像）が表示される', () => {
+    renderTop()
+
+    expect(screen.getByRole('img', { name: 'あおりのて' })).toHaveAttribute('src', '/ogp.jpg')
+  })
+
   it('未ログインのとき注意書きが表示される', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
 

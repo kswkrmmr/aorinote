@@ -34,6 +34,8 @@ function TopPage() {
     <>
       <Header />
       <main className="top-page">
+        {/* SNS で共有したときと同じ画像（public/ogp.jpg）を、トップの絵として使う */}
+        <img src="/ogp.jpg" alt="あおりのて" className="top-image" width="1200" height="630" />
         <p className="catchphrase">その一言、AIがいい感じに煽ってお届けします。</p>
         <p className="description">
           あおりのては、あなたの言葉をAIがちょっとイラッとする煽り口調に変えて、仲の良い相手に届けるチャットアプリです。
