@@ -33,6 +33,43 @@ RSpec.describe MessageTranslator do
       )
     end
 
+    describe "書き換える文を囲む印 <message> が残った出力" do
+      def translate_with(ai_output)
+        client = instance_double(OpenaiClient)
+        allow(OpenaiClient).to receive(:new).and_return(client)
+        allow(client).to receive(:chat).and_return(ai_output)
+        described_class.translate("そっちはどう？", partner_display_name: "たろう", character: "ojousama")
+      end
+
+      it "全体が <message>…</message> で囲まれていれば、印を外して返す" do
+        expect(translate_with("<message>そちらはご機嫌いかがかしら？ まさか、何も起きていないなんておっしゃいませんわよね？</message>")).to eq(
+          "そちらはご機嫌いかがかしら？ まさか、何も起きていないなんておっしゃいませんわよね？"
+        )
+      end
+
+      it "<message> だけが残っていても、印を外して返す" do
+        expect(translate_with("<message>ご機嫌いかがかしら？")).to eq("ご機嫌いかがかしら？")
+      end
+
+      it "</message> だけが残っていても、印を外して返す" do
+        expect(translate_with("ご機嫌いかがかしら？</message>\n")).to eq("ご機嫌いかがかしら？")
+      end
+
+      it "文の途中に印があっても、印を外して返す" do
+        expect(translate_with("ご機嫌いかがかしら？<message> まさか、お元気ですの？</message>")).to eq(
+          "ご機嫌いかがかしら？ まさか、お元気ですの？"
+        )
+      end
+
+      it "<message>「…」</message> の形は、印と外側の「」の両方を外して返す" do
+        expect(translate_with("<message>「ご機嫌いかがかしら？」</message>")).to eq("ご機嫌いかがかしら？")
+      end
+
+      it "印を外した結果が空なら、空のまま返す" do
+        expect(translate_with("<message></message>")).to eq("")
+      end
+    end
+
     describe "全体を「」で囲んだ出力" do
       def translate_with(ai_output)
         client = instance_double(OpenaiClient)
