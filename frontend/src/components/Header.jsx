@@ -10,6 +10,12 @@ const headerOutlineButton = cn(
   'border-[var(--brand)] text-[var(--brand)] hover:bg-[var(--brand-bg)]',
 )
 
+// お試しは登録・ログインより控えめに見せる（枠なし）
+const headerGhostButton = cn(
+  buttonVariants({ variant: 'ghost' }),
+  'text-[var(--brand)] hover:bg-[var(--brand-bg)] hover:text-[var(--brand)]',
+)
+
 function Header() {
   const loggedIn = Boolean(getToken())
   const [nickname, setNickname] = useState('')
@@ -58,6 +64,9 @@ function Header() {
           </>
         ) : (
           <>
+            <Link to="/trial" className={headerGhostButton}>
+              お試し
+            </Link>
             <Link to="/signup" className={buttonVariants()}>
               新規登録
             </Link>
