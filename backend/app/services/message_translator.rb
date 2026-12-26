@@ -83,13 +83,23 @@ class MessageTranslator
   RULES
 
   def self.translate(original_body, partner_display_name:, character: DEFAULT_CHARACTER)
-    OpenaiClient.new.chat(
+    output = OpenaiClient.new.chat(
       messages: [
         { role: "system", content: system_prompt(partner_display_name, character) },
         # 書き換える文を AI への話しかけと取り違えないよう、印で囲んで渡す
         { role: "user", content: "<message>#{original_body}</message>" }
       ]
     )
+    strip_outer_quotes(output)
+  end
+
+  # 例文の「元の文」→「変換後」の形をまねて、出力全体が「」で囲まれることがある。
+  # 間に別の「」を含まない場合だけ、外側の「」を外す（文の途中の「」は残す）
+  WRAPPED_IN_QUOTES = /\A「([^「」]*)」\z/m
+
+  def self.strip_outer_quotes(output)
+    match = WRAPPED_IN_QUOTES.match(output.to_s.strip)
+    match ? match[1] : output
   end
 
   def self.system_prompt(partner_display_name, character = DEFAULT_CHARACTER)
