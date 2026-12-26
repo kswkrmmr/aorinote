@@ -32,6 +32,46 @@ RSpec.describe MessageTranslator do
         ]
       )
     end
+
+    describe "全体を「」で囲んだ出力" do
+      def translate_with(ai_output)
+        client = instance_double(OpenaiClient)
+        allow(OpenaiClient).to receive(:new).and_return(client)
+        allow(client).to receive(:chat).and_return(ai_output)
+        described_class.translate("今日って何時に帰ってくる？", partner_display_name: "妻", character: "ojousama")
+      end
+
+      it "全体が「」で囲まれていれば、外側の「」を外して返す" do
+        expect(translate_with("「本日、何時にお帰りですの？ まさかお遊びではありませんわよね？」")).to eq(
+          "本日、何時にお帰りですの？ まさかお遊びではありませんわよね？"
+        )
+      end
+
+      it "前後に空白や改行があっても、全体が「」で囲まれていれば外す" do
+        expect(translate_with("  「何時にお帰りですの？」\n")).to eq("何時にお帰りですの？")
+      end
+
+      it "複数行の出力でも、全体が「」で囲まれていれば外す" do
+        expect(translate_with("「何時にお帰りですの？\nまさかお遊びではありませんわよね？」")).to eq(
+          "何時にお帰りですの？\nまさかお遊びではありませんわよね？"
+        )
+      end
+
+      it "文の途中の「」はそのまま返す" do
+        output = "今日の帰宅時間、何時か聞いてあげるけど？ まさか「まだ決めてない」とか言わないよね？"
+        expect(translate_with(output)).to eq(output)
+      end
+
+      it "「で始まり」で終わっても、間に別の「」があればそのまま返す" do
+        output = "「普通」と答える人は普通じゃないので、「何もしてない」"
+        expect(translate_with(output)).to eq(output)
+      end
+
+      it "『』で囲まれた出力はそのまま返す" do
+        output = "『何時にお帰りですの？』"
+        expect(translate_with(output)).to eq(output)
+      end
+    end
   end
 
   describe "CHARACTERS" do
@@ -176,6 +216,11 @@ RSpec.describe MessageTranslator do
           expect(prompt).to include("あいさつ・お礼・気持ち（疲れた・お腹すいた）・誘いも、送る人が言っている言葉として煽り口調にする")
           expect(prompt).to include("「疲れた」なら送る人が疲れたことを伝える文にする（相手が疲れていることにしない）。「ありがとう」なら送る人がお礼を言う文にする（お礼を言われた側にならない）")
           expect(prompt).to include("質問は、送る人が相手に聞く質問のまま書く。聞かれた側が聞き返したり、答えたりする形にしない")
+        end
+
+        it "「# 出力の形式」に、出力全体を「」で囲まない指示が入る" do
+          expect(prompt).to include("# 出力の形式")
+          expect(prompt).to include("出力全体を「」で囲まないでください。")
         end
 
         it "返事の書き出しを呼ぶ「え、まだ〜してないの？」が入らない" do
