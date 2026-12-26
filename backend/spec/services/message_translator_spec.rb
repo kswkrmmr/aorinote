@@ -218,9 +218,9 @@ RSpec.describe MessageTranslator do
           expect(prompt).to include("質問は、送る人が相手に聞く質問のまま書く。聞かれた側が聞き返したり、答えたりする形にしない")
         end
 
-        it "「# 出力の形式」に、出力全体を「」で囲まない指示が入る" do
+        it "「」で囲む出力を呼ぶため、出力全体を「」で囲まないという指示は入らない" do
           expect(prompt).to include("# 出力の形式")
-          expect(prompt).to include("出力全体を「」で囲まないでください。")
+          expect(prompt).not_to include("出力全体を「」で囲まない")
         end
 
         it "返事の書き出しを呼ぶ「え、まだ〜してないの？」が入らない" do
