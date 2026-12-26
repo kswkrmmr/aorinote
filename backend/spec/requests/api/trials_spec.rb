@@ -65,6 +65,16 @@ RSpec.describe "Api::Trials", type: :request do
       expect(response).to have_http_status(:bad_gateway)
       expect(JSON.parse(response.body)["errors"]).to be_present
     end
+
+    it "AI の出力が2回とも NG の言葉を含むと 502 とエラーの文を返す" do
+      allow(MessageTranslator).to receive(:translate).and_call_original
+      allow(OpenaiClient).to receive(:new).and_return(instance_double(OpenaiClient, chat: "天気に殺されるぞ。"))
+
+      preview(original_body: "明日雨らしいよ")
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(JSON.parse(response.body)["errors"]).to eq([ "AI変換に失敗しました。もう一度お試しください。" ])
+    end
   end
 
   describe "POST /api/trial/reply" do
@@ -127,6 +137,16 @@ RSpec.describe "Api::Trials", type: :request do
 
       expect(response).to have_http_status(:bad_gateway)
       expect(JSON.parse(response.body)["errors"]).to be_present
+    end
+
+    it "AI の返事が2回とも NG の言葉を含むと 502 とエラーの文を返す" do
+      allow(TrialReplier).to receive(:reply).and_call_original
+      allow(OpenaiClient).to receive(:new).and_return(instance_double(OpenaiClient, chat: "死ぬほど退屈ですわ。"))
+
+      reply(character: "ojousama", messages: messages)
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(JSON.parse(response.body)["errors"]).to eq([ "AIの返信に失敗しました。もう一度お試しください。" ])
     end
   end
 end
