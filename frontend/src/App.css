@@ -44,6 +44,14 @@
   padding: 64px 24px;
 }
 
+/* トップ画像。画面の幅に合わせて縮み、PC では広がりすぎないようにする */
+.top-image {
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border-radius: 16px;
+}
+
 .catchphrase {
   font-size: 26px;
   color: var(--text-h);
