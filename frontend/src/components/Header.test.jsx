@@ -35,4 +35,26 @@ describe('Header', () => {
     expect(await screen.findByText('じぶんさん')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'お試し' })).not.toBeInTheDocument()
   })
+
+  it('ログイン済みのとき、ニックネームに全体がわかる title が付く', async () => {
+    localStorage.setItem('aorinote_token', 'test-token')
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({ id: 1, nickname: 'とても長いニックネームのテストユーザー' }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+    )
+
+    renderHeader()
+
+    const account = await screen.findByRole('link', {
+      name: 'とても長いニックネームのテストユーザーさん',
+    })
+    expect(account).toHaveAttribute('title', 'とても長いニックネームのテストユーザーさん')
+    expect(account).toHaveAttribute('href', '/profile')
+  })
 })

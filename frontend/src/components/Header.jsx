@@ -49,11 +49,12 @@ function Header() {
       <Link to="/" className="app-header-logo">
         あおりのて
       </Link>
-      <nav className="app-header-nav">
+      <nav className={loggedIn ? 'app-header-nav app-header-nav-member' : 'app-header-nav'}>
         {loggedIn ? (
           <>
             {nickname && (
-              <Link to="/profile" className="app-header-account">
+              // 長いニックネームは画面では「…」で省略するので、全体を title で見られるようにする
+              <Link to="/profile" className="app-header-account" title={`${nickname}さん`}>
                 {nickname}さん
               </Link>
             )}
