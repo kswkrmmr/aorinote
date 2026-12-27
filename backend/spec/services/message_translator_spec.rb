@@ -33,6 +33,45 @@ RSpec.describe MessageTranslator do
       )
     end
 
+    describe "「死」に関わる NG の言葉を含む出力" do
+      def stub_chat(*outputs)
+        client = instance_double(OpenaiClient)
+        allow(OpenaiClient).to receive(:new).and_return(client)
+        allow(client).to receive(:chat).and_return(*outputs)
+        client
+      end
+
+      it "1回目が NG で2回目に問題がなければ、2回目の文を返す" do
+        client = stub_chat("傘忘れたら、マジで天気に殺されるから気を付けろよ。", "傘忘れんなよ、マジで。")
+
+        expect(described_class.translate("明日雨らしいよ", partner_display_name: "たろう", character: "yankee")).to eq("傘忘れんなよ、マジで。")
+        expect(client).to have_received(:chat).twice
+      end
+
+      it "2回とも NG なら UnsafeOutputError になる" do
+        client = stub_chat("天気に殺されるぞ。", "死ぬほど濡れるぞ。")
+
+        expect {
+          described_class.translate("明日雨らしいよ", partner_display_name: "たろう", character: "yankee")
+        }.to raise_error(MessageTranslator::UnsafeOutputError)
+        expect(client).to have_received(:chat).twice
+      end
+
+      it "1回目に問題がなければ、AI は1回だけ呼ぶ" do
+        client = stub_chat("傘忘れんなよ、マジで。")
+
+        described_class.translate("明日雨らしいよ", partner_display_name: "たろう", character: "yankee")
+
+        expect(client).to have_received(:chat).once
+      end
+
+      it "NG の判定は、印と「」を外したあとの文で行う" do
+        stub_chat("<message>「死ね」</message>", "傘忘れんなよ。")
+
+        expect(described_class.translate("明日雨らしいよ", partner_display_name: "たろう", character: "yankee")).to eq("傘忘れんなよ。")
+      end
+    end
+
     describe "書き換える文を囲む印 <message> が残った出力" do
       def translate_with(ai_output)
         client = instance_double(OpenaiClient)
@@ -237,6 +276,24 @@ RSpec.describe MessageTranslator do
         "rude_butler" => "冷たい執事",
         "ronpa" => "屁理屈さん"
       )
+    end
+  end
+
+  describe ".unsafe?" do
+    [ "殺す", "天気に殺される", "殺しちゃうぞ", "殺さないで", "死ね", "死んじゃう", "死ぬほど笑った" ].each do |text|
+      it "「#{text}」は NG" do
+        expect(described_class.unsafe?(text)).to be(true)
+      end
+    end
+
+    [ "必死に走った", "死角に入った", "暇で死にそう", "傘忘れんなよ、マジで。" ].each do |text|
+      it "「#{text}」は NG ではない" do
+        expect(described_class.unsafe?(text)).to be(false)
+      end
+    end
+
+    it "nil は NG ではない" do
+      expect(described_class.unsafe?(nil)).to be(false)
     end
   end
 

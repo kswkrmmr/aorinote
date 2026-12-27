@@ -70,6 +70,24 @@ RSpec.describe TrialReplier do
     end
   end
 
+  describe "「死」に関わる NG の言葉を含む返事" do
+    let(:messages) { [ { role: "user", body: "明日雨らしいですわ" } ] }
+
+    it "1回目が NG で2回目に問題がなければ、2回目の返事を返す" do
+      allow(client).to receive(:chat).and_return("雨に殺されますよ。", "傘を持てばいい話ですね。")
+
+      expect(described_class.reply(messages, character: "ronpa")).to eq("傘を持てばいい話ですね。")
+      expect(client).to have_received(:chat).twice
+    end
+
+    it "2回とも NG なら UnsafeOutputError になる" do
+      allow(client).to receive(:chat).and_return("雨に殺されますよ。", "死ぬほど濡れますね。")
+
+      expect { described_class.reply(messages, character: "ronpa") }.to raise_error(MessageTranslator::UnsafeOutputError)
+      expect(client).to have_received(:chat).twice
+    end
+  end
+
   describe ".system_prompt" do
     it "返信を1〜2文の短さにする指示が入る" do
       expect(described_class.system_prompt("yankee")).to include("1〜2文")

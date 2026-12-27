@@ -14,13 +14,16 @@ class TrialReplier
     end
 
     # AI は直前の会話の口調をまねやすいので、履歴の後ろでキャラを念押しする
-    OpenaiClient.new.chat(
-      messages: [
-        { role: "system", content: system_prompt(character) },
-        *history,
-        { role: "system", content: reminder(character) }
-      ]
-    )
+    # 「死」に関わる言い方が出たら作り直す（煽り変換と同じ判定）
+    MessageTranslator.with_safe_output do
+      OpenaiClient.new.chat(
+        messages: [
+          { role: "system", content: system_prompt(character) },
+          *history,
+          { role: "system", content: reminder(character) }
+        ]
+      )
+    end
   end
 
   def self.reminder(character)

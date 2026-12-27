@@ -125,6 +125,17 @@ RSpec.describe "Api::Messages", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it "AI の出力が2回とも NG の言葉を含むと 502 とエラーの文を返す" do
+      allow(MessageTranslator).to receive(:translate).and_call_original
+      client = instance_double(OpenaiClient, chat: "天気に殺されるぞ。")
+      allow(OpenaiClient).to receive(:new).and_return(client)
+
+      post "/api/rooms/#{room.id}/messages/preview", params: { message: { original_body: "明日雨らしいよ" } }, headers: headers
+
+      expect(response).to have_http_status(:bad_gateway)
+      expect(JSON.parse(response.body)["errors"]).to eq([ "AI変換に失敗しました。もう一度お試しください。" ])
+    end
+
     context "when the OpenAI API call itself fails" do
       around do |example|
         original_key = ENV["OPENAI_API_KEY"]

@@ -98,15 +98,39 @@ class MessageTranslator
     - 脅し・暴力・死・性的な表現・差別語・本気の罵倒は使わない
   RULES
 
+  # 安全ラインをプロンプトに書いても、「死」に関わる言い方がまれに出る。
+  # 相手に届く前にコードで止めるための言葉（「必死」「死角」に反応しないよう、「死」1文字では判定しない）
+  NG_WORDS = %w[殺す 殺され 殺し 殺さ 死ね 死ん 死ぬ].freeze
+
+  # NG の言葉が2回続けて出たとき。AI の失敗と同じく 502 にする（AiErrorHandling が拾う）
+  class UnsafeOutputError < StandardError; end
+
   def self.translate(original_body, partner_display_name:, character: DEFAULT_CHARACTER)
-    output = OpenaiClient.new.chat(
-      messages: [
-        { role: "system", content: system_prompt(partner_display_name, character) },
-        # 書き換える文を AI への話しかけと取り違えないよう、印で囲んで渡す
-        { role: "user", content: "<message>#{original_body}</message>" }
-      ]
-    )
-    strip_outer_quotes(strip_message_tags(output))
+    with_safe_output do
+      output = OpenaiClient.new.chat(
+        messages: [
+          { role: "system", content: system_prompt(partner_display_name, character) },
+          # 書き換える文を AI への話しかけと取り違えないよう、印で囲んで渡す
+          { role: "user", content: "<message>#{original_body}</message>" }
+        ]
+      )
+      strip_outer_quotes(strip_message_tags(output))
+    end
+  end
+
+  # NG の言葉を含んでいたら、AI にもう1回だけ作らせる。2回目も NG なら UnsafeOutputError
+  def self.with_safe_output
+    output = yield
+    return output unless unsafe?(output)
+
+    output = yield
+    raise UnsafeOutputError, "AI の出力に NG の言葉が含まれていました" if unsafe?(output)
+
+    output
+  end
+
+  def self.unsafe?(text)
+    NG_WORDS.any? { |word| text.to_s.include?(word) }
   end
 
   # 書き換える文を囲んで渡した印 <message> </message> を、AI がそのまま出力に残すことがある。
