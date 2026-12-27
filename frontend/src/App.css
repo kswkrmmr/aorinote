@@ -28,6 +28,29 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  /* ニックネームを縮められるように、ナビ自体も縮められるようにする */
+  min-width: 0;
+}
+
+/* ボタンは折り返さず、縮みもしない（縮めるのはニックネームだけ） */
+.app-header-nav > a:not(.app-header-account),
+.app-header-nav > button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 下のスマホ用の指定で上書きできるよう、メディアクエリより前に書く */
+.app-header-account {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+  text-decoration: none;
+  /* ニックネームは1行にし、長いときは末尾を「…」で省略する */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  max-width: 12em;
 }
 
 /* スマホの狭い画面では、余白を詰めてロゴとボタンを1行に収める */
@@ -44,6 +67,18 @@
   .app-header-nav {
     gap: 6px;
   }
+
+  .app-header-account {
+    max-width: 6em;
+    font-size: 13px;
+  }
+
+  /* ログイン中はボタンが2つとニックネームが並ぶので、ボタンを少し小さくしてニックネームの場所を空ける
+     （ログインしていないときのヘッダーは変えない） */
+  .app-header-nav-member > a:not(.app-header-account),
+  .app-header-nav-member > button {
+    font-size: 13px;
+  }
 }
 
 /* さらに狭い画面（幅 320px 前後）では、ロゴとボタンの左右の余白も小さくする */
@@ -56,19 +91,19 @@
     font-size: 1rem;
   }
 
-  .app-header-nav > a,
+  .app-header-nav > a:not(.app-header-account),
   .app-header-nav > button {
     padding-inline: 8px;
   }
-}
 
-.app-header-account {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--text);
-  text-decoration: none;
+  .app-header-nav-member > a:not(.app-header-account),
+  .app-header-nav-member > button {
+    font-size: 12px;
+  }
+
+  .app-header-account {
+    font-size: 12px;
+  }
 }
 
 .top-page {
